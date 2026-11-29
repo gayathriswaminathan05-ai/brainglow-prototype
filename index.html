@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brainglow"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0E1726"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.BG_TESTER = true;</script><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style><title>Brainglow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/docs.css">
+
+<div class="page">
+  <header class="ph">
+    <div class="brand"><span class="logo" id="logo" aria-hidden="true"></span><div><b>Brainglow</b><br><span>High-fidelity prototype · v1.0 · 29 Nov 2026</span></div></div>
+    <nav class="views" aria-label="Views">
+      <a href="#prototype">Prototype</a><a href="#screens">Screens</a><a href="#components">Components</a><a href="#foundations">Foundations</a><a href="#empty-mind">Concept: Empty mind</a><a href="#grey-brain">Concept: Greying brain</a>
+    </nav>
+  </header>
+
+  <div class="pm" id="pm"><button class="pm-btn" id="pmBtn" aria-expanded="false" aria-controls="pmPanel"><span aria-hidden="true">☰</span> Menu</button><div class="pm-panel" id="pmPanel" hidden></div></div>
+  <section class="view" id="v-prototype">
+    <div class="proto">
+      <nav class="flows" id="flows" aria-label="Jump to a screen"></nav>
+      <div class="devicecol">
+        <div class="devicebox"><div class="device"><div class="app" id="app" aria-label="Brainglow app prototype"></div></div></div>
+        <div class="demo-note">Tap through it like the real app · timers run at 1 second = 1 minute</div>
+      </div>
+      <div class="side">
+        <div class="panel"><h3>Simulate</h3><div class="simgrid" id="sim"></div></div>
+        <div class="panel specp" id="spec" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-screens" hidden>
+    <h2>Every designed screen</h2>
+    <p class="lede">Static renders of each high-fidelity screen with its spec. Click a screen to open it in the prototype. Screen IDs match the wireframe spec, so each one traces back to its low-fidelity version and requirements.</p>
+    <div class="gal-tools"><span class="eyebrow">Theme</span><div class="opts" id="galTheme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+    <div id="gallery"></div>
+  </section>
+
+  <section class="view" id="v-components" hidden>
+    <h2>Components</h2>
+    <p class="lede">Reusable components, each shown live in light and dark with anatomy, states, motion and accessibility. Every screen is built from these and the approved tokens.</p>
+    <div class="comps" id="comps"></div>
+  </section>
+
+  <section class="view" id="v-foundations" hidden>
+    <h2>Foundations</h2>
+    <p class="lede">The approved design system (Daylight, Ink, Spruce, Amber, Dusk; Bricolage Grotesque, Instrument Sans, IBM Plex Mono), extended for high fidelity.</p>
+    <div id="found"></div>
+  </section>
+
+  <section class="view" id="v-empty-mind" hidden>
+    <h2>Concept: Empty mind</h2>
+    <div id="cbview"></div>
+  </section>
+  <section class="view" id="v-grey-brain" hidden>
+    <h2>Concept: Greying brain</h2>
+    <div id="ccview"></div>
+  </section>
+</div>
+
+<script src="js/art.js"></script>
+<script src="js/core.js"></script>
+<script src="js/screens-start.js"></script>
+<script src="js/screens-earn.js"></script>
+<script src="js/screens-more.js"></script>
+<script src="js/screens-extra.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/docs.js"></script>
+<script>document.getElementById('logo').innerHTML = ART.mind({ minutes: 50, size: 40, still: true });</script>
+</html>

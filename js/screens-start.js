@@ -1,0 +1,300 @@
+/* Onboarding, Home, override, system surfaces */
+(function () {
+  const A = ART, ui = BG.ui, S = BG.screen;
+  const glassBtn = (inner, attrs) => `<button class="iconbtn glass" ${attrs}>${inner}</button>`;
+
+  /* ---------- ON-02 Welcome ---------- */
+  S({ id: 'ON-02', name: 'Welcome', group: 'Onboarding', wf: 'ON-02', scene: 'deep', ambient: 14, light: true,
+    spec: { purpose: 'Explain Brainglow in one screen and start as a guest, with no account or payment.',
+      layout: 'Full-bleed Home sky for the time of day (morning, day, evening or night) over low hills. Brain floats in the upper half (280 pt). Headline and one line of copy at 20 pt gutters; two actions pinned 34 pt above the home indicator.',
+      components: ['Brainglow mind (lg, 15 of 45 bulbs lit)', 'Primary light button', 'Text button on scene (Log in, I already have an account)'],
+      states: ['Default', 'Reduced motion: brain still, bulbs lit without the switch-on sequence'],
+      interactions: ['On load, the first 15 bulbs switch on from the centre outwards (40 ms apart) with a soft halo bloom.', 'Get started pushes the age step. Log in (top right) and "I already have an account" open Sign in (AU-02) as a modal with Apple, Google and email; signing in there lands on Home as a returning user.'],
+      a11y: 'Brain announced as "Brain with 15 of 45 bulbs lit, 30 minutes of glow". Headline is the first focus. Contrast of copy on sky ≥ 7:1.',
+      responsive: 'On 375 × 667 the brain drops to 220 pt so both buttons stay above the fold; at the largest text size the brain shrinks first.' },
+    render: () => `
+      <div class="scroll over on-scene stack with-cta" style="padding-top:${BG.short() ? 84 : 110}px">
+        <div class="row between" style="position:absolute;top:56px;left:20px;right:12px"><span></span><button class="txtbtn" data-act="openLogin">Log in</button></div>
+        ${ui.mind(30, 300)}
+        <div class="stack g3 center" style="margin-top:22px">
+          <div class="t-hero">Light up your brain</div>
+          <div class="t-body-l" style="color:rgba(255,255,255,.86)">Do something offline and your bulbs light up. Each lit minute is a minute in the apps you choose.</div>
+        </div>
+      </div>
+      <div class="cta clear on-scene">${ui.btn('Get started', { kind: 'light', go: 'ON-03' })}<button class="txtbtn" style="align-self:center;min-height:40px" data-act="openLogin">I already have an account</button><div class="hint" style="color:rgba(255,255,255,.7);margin-top:0">Free. No account needed to start.</div></div>` });
+
+  BG.actions.openLogin = () => { BG.state.auth = { email: '', err: '', sent: false }; BG.go('AU-02', 'modal', { from: 'welcome' }); };
+
+  /* ---------- ON-03 Age ---------- */
+  S({ id: 'ON-03', name: 'Age check', group: 'Onboarding', wf: 'ON-03',
+    spec: { purpose: 'Confirm the person is 18 or older; the first release is adults only.', layout: 'Top bar with progress (1 of 8). Title, two 64 pt choice rows in a card, footnote.',
+      components: ['Top bar with progress', 'List row (choice)'], states: ['Default'], interactions: ['Tapping a row advances immediately with a push.'],
+      a11y: 'Rows are buttons with full labels. Progress bar exposes "step 1 of 8".', responsive: 'Rows grow with Dynamic Type; nothing truncates.' },
+    render: () => `${ui.topbar({ left: 'back', progress: [1, 8] })}
+      <div class="scroll stack g5" style="padding-top:110px">
+        <div class="t-title">Are you 18 or older?</div>
+        <div class="list">${ui.row({ title: "Yes, I'm 18 or older", go: 'ON-05' })}${ui.row({ title: 'No', go: 'ON-04' })}</div>
+        <div class="t-cap">Brainglow is for adults for now.</div>
+      </div>` });
+
+  S({ id: 'ON-04', name: 'Under 18', group: 'Onboarding', wf: 'ON-04', scene: 'night', light: true,
+    spec: { purpose: 'Stop kindly for people under 18 without collecting anything else.', layout: 'Scene for the time of day, centred message, two actions.', components: ['Glass card', 'Light button', 'Text button'], states: ['Default'], interactions: ['"I picked the wrong answer" goes back to the age step.'], a11y: 'Message is a heading plus paragraph.', responsive: 'Centred; text wraps.' },
+    render: () => `<div class="scroll over on-scene stack g4 with-cta" style="padding-top:${BG.short() ? 150 : 240}px">
+        <div class="glasscard stack g2 center"><div class="t-title">Brainglow is for adults for now</div><div class="t-cap">${BG.isAndroid() ? 'Your phone’s Digital Wellbeing settings' : 'Your phone’s own Screen Time settings'} can still help you set limits.</div></div></div>
+      <div class="cta clear">${ui.btn('I picked the wrong answer', { kind: 'light', back: true })}</div>` });
+
+  /* ---------- ON-05 Consent ---------- */
+  S({ id: 'ON-05', name: 'Your data, plainly', group: 'Onboarding', wf: 'ON-05',
+    spec: { purpose: 'Get consent to the terms and privacy policy, with optional analytics kept separate and off by default.',
+      layout: 'Progress 2 of 8. Title, a card of four plain promises, two toggle rows, pinned primary button with a hint while disabled.',
+      components: ['Top bar with progress', 'List row', 'Toggle row', 'Primary button', 'Hint text'],
+      states: ['Button disabled until the terms toggle is on', 'Enabled'],
+      interactions: ['Toggle knob springs (260 ms). Button fades from 42% to full opacity when enabled.'],
+      a11y: 'Toggles are switches with labels; the disabled button explains why in the hint.', responsive: 'Card scrolls under the pinned button.' },
+    render: (s) => `${ui.topbar({ left: 'back', progress: [2, 8] })}
+      <div class="scroll with-cta stack g5" style="padding-top:110px">
+        <div class="t-title">Your data, plainly</div>
+        <div class="list plain">${[['phone', 'Your app choices stay on this phone'], ['shield', 'No ads. We never sell your data'], ['export', 'Export or delete everything any time'], ['eye', 'We never see your messages or browsing']].map(([i, t]) => ui.row({ lead: A.icon(i), title: t })).join('')}</div>
+        <div class="card stack g3">
+          <div class="row g3"><span class="grow t-body">I agree to the <u>terms</u> and <u>privacy policy</u></span>${ui.toggle(s.ob.consent, { set: `ob.consent:${!s.ob.consent}`, label: 'Agree to terms' })}</div>
+          <div class="divider"></div>
+          <div class="row g3"><span class="grow t-body">Share anonymous usage stats<br><span class="t-cap">Optional. Helps us improve.</span></span>${ui.toggle(s.ob.analytics, { set: `ob.analytics:${!s.ob.analytics}`, label: 'Share usage stats' })}</div>
+        </div>
+      </div>
+      <div class="cta">${ui.btn('Agree and continue', { go: 'ON-06', disabled: !s.ob.consent })}${s.ob.consent ? '' : '<div class="hint">Turn on the first switch to continue</div>'}</div>` });
+
+  /* ---------- ON-06 Goals ---------- */
+  BG.actions.obGoal = (el, d) => { const g = BG.state.ob.goals; const i = g.indexOf(d.id); i >= 0 ? g.splice(i, 1) : g.push(d.id); BG.state.goals = g.slice(); BG.refresh(); };
+  S({ id: 'ON-06', name: 'Goals', group: 'Onboarding', wf: 'ON-06',
+    spec: { purpose: 'Capture what the person wants more of. Goals order the catalogue and pick starter activities.',
+      layout: 'Progress 3 of 8. Title and note, seven tiles in a 2-column grid (10 pt gaps), pinned Continue.',
+      components: ['Tiles (multi-select)', 'Category badge', 'Primary button'], states: ['None selected: Continue disabled', 'One or more selected'],
+      interactions: ['Tile press scales to 97%; selection adds a 2.5 pt Spruce ring and a check that pops in.'],
+      a11y: 'Tiles are toggle buttons with aria-pressed; selection never relies on colour alone (check mark + ring).', responsive: 'One column at accessibility text sizes.' },
+    render: (s) => `${ui.topbar({ left: 'back', progress: [3, 8] })}
+      <div class="scroll with-cta stack g4" style="padding-top:110px">
+        <div class="stack g2"><div class="t-title">What do you want more of?</div><div class="t-cap">Pick any. You can change these later.</div></div>
+        <div class="tiles">${BG.GOALS.map(g => { const on = s.ob.goals.includes(g.id); return `<button class="tile ${on ? 'on' : ''}" aria-pressed="${on}" data-act="obGoal" data-id="${g.id}"><span class="ti">${A.cat(g.cat, 40)}</span><b>${g.name}</b><span class="ck">${A.icon('check', 'sm')}</span></button>`; }).join('')}</div>
+      </div>
+      <div class="cta">${ui.btn('Continue', { go: 'ON-07', disabled: !s.ob.goals.length })}</div>` });
+
+  /* ---------- ON-07 Starter activities ---------- */
+  S({ id: 'ON-07', name: 'Picked for your goals', group: 'Onboarding', wf: 'ON-07',
+    spec: { purpose: 'Show how goals shape the catalogue and let people keep, drop or add starter activities.',
+      layout: 'Progress 4 of 8. Title and one line, then "Create my own" (small secondary button with +) and "See all categories" side by side so both are in the first screenful, then one card per suggested category with activity rows (badge, name, duration, earn) and a toggle each.',
+      components: ['Section label', 'List row with toggle', 'Category badge', 'Text button', 'Primary button'], states: ['All on (default)', 'All off: hint, Continue still works'],
+      interactions: ['Toggles spring; earn values use tabular numerals so they align.'], a11y: 'Each toggle label includes the activity and what it earns.', responsive: 'Rows wrap long names to two lines.' },
+    render: (s) => {
+      const cats = BG.orderedCats(s).slice(0, 2);
+      return `${ui.topbar({ left: 'back', progress: [4, 8] })}
+      <div class="scroll with-cta stack g4" style="padding-top:110px">
+        <div class="stack g2"><div class="t-title">Picked for your goals</div><div class="t-cap">Keep the ones you like. Every 2 minutes offline lights 1 minute of glow.</div></div>
+        <div class="row g2 wrap">${ui.btn('Create my own', { kind: 'secondary', sm: true, icon: 'plus', act: 'acNewDraft', go: 'AC-04', mode: 'modal' })}<button class="btn btn-ghost sm" data-go="AC-01">See all categories</button></div>
+        ${cats.map(c => `<div class="section-label">${c.name}</div><div class="list">${BG.TASKS.filter(t => t.cat === c.id).slice(0, 2).map(t => ui.row({ lead: A.cat(t.cat, 36), leadBg: 'transparent', title: t.name, sub: `${t.dur} min · earns ${Math.floor(t.dur / 2)} min`, trail: ui.toggle(true, { label: t.name }) })).join('')}</div>`).join('')}
+      </div>
+      <div class="cta">${ui.btn('Continue', { go: 'ON-08' })}</div>`;
+    } });
+
+  /* ---------- ON-08 Meet your brain ---------- */
+  S({ id: 'ON-08', name: 'Meet your brain', group: 'Onboarding', wf: 'ON-08', scene: 'deep', ambient: 10, light: true,
+    spec: { purpose: 'Teach the bulb model before permissions: offline time lights bulbs, apps use the light, light fades after 24 hours.',
+      layout: 'Home sky for the time of day. Brain (240 pt) with a live demo, three numbered rules in a glass card, Got it pinned.',
+      components: ['Brainglow mind (charging)', 'Glass card', 'Vertical steps', 'Light button'], states: ['Demo playing', 'Reduced motion: still frames with the same numbers'],
+      interactions: ['The next bulb pulses while "charging", then switches on with a 600 ms spring pop. Tap the brain to replay.'],
+      a11y: 'Rules are an ordered list because they are a sequence. The demo has a text equivalent.', responsive: 'Brain shrinks to 200 pt on small phones.' },
+    render: () => `${ui.topbar({ left: 'back', clear: true, glass: true, right: '<button class="txtbtn" data-go="ON-09">Skip</button>' })}
+      <div class="scroll over on-scene stack g5 with-cta" style="padding-top:${BG.short() ? 84 : 96}px">
+        <div data-act="replayDemo" id="demoMind">${ui.mind(12, BG.short() ? 200 : 250, { charging: true })}</div>
+        <div class="t-title center">This is your brain on Brainglow</div>
+        <ol class="glasscard stack g3" style="margin:0;padding:18px 18px 18px 38px">
+          <li><b>Every 2 minutes offline</b> lights 1 minute of glow.</li>
+          <li><b>Each bulb holds 2 minutes of glow.</b> Light all 45 (90 min) and your brain turns pink.</li>
+          <li><b>Spend the glow</b> on the apps you pick. Unused glow fades after 24 hours.</li>
+        </ol>
+      </div>
+      <div class="cta clear">${ui.btn('Got it', { kind: 'light', go: 'ON-09' })}</div>`,
+    mount: (el) => { if (BG.state.reduceMotion) return; let m = 12; const box = el.querySelector('#demoMind'); const t = setInterval(() => { if (!document.body.contains(box)) return clearInterval(t); m = m >= 30 ? 12 : m + 2; box.innerHTML = ui.mind(m, BG.short() ? 200 : 250, { charging: true, float: false }); }, 700); } });
+
+  /* ---------- ON-09 Permission ---------- */
+  BG.actions.askPermission = () => BG.sysAlert({ title: '“Brainglow” Would Like to Access Screen Time', text: 'Providing “Brainglow” access to Screen Time may allow it to see your activity data, restrict content, and limit the usage of apps and websites.', buttons: [['Continue', 'permAllow'], ['Don’t Allow', 'permDeny']] });
+  BG.actions.permAllow = () => { BG.closeSheet(true); BG.state.blocking = 'on'; BG.go('ON-11'); };
+  BG.actions.permDeny = () => { BG.closeSheet(true); BG.state.blocking = 'off'; BG.go('ON-10'); };
+  S({ id: 'ON-09', name: 'Allow Screen Time access', group: 'Onboarding', wf: 'ON-09',
+    spec: { purpose: 'Explain why Brainglow needs Screen Time access before the system prompt (FR-02, U1).',
+      layout: 'Progress 6 of 8. Title, three reason rows, an illustration of the system prompt with a pointer, primary and text button.',
+      components: ['List row', 'System prompt illustration', 'Primary button', 'Text button', 'System alert (native)'],
+      states: ['Default', 'Waiting for system result (button spinner)', 'Granted → app picker', 'Denied → limited mode'],
+      interactions: ['Continue shows the native iOS alert; in the prototype it is simulated. Android shows two steps (usage access, then accessibility).'],
+      a11y: 'Reasons read as a list. The pointer illustration is decorative.', responsive: 'Illustration hides on small phones at large text.' },
+    render: () => `${ui.topbar({ left: 'back', progress: [6, 8] })}
+      <div class="scroll with-cta stack g5" style="padding-top:110px">
+        <div class="t-title">Let Brainglow pause your apps</div>${BG.isAndroid() ? '<div class="t-cap">Android asks for two permissions in Settings: usage access and display over other apps.</div>' : ''}
+        <div class="list plain">${ui.row({ lead: A.icon('lock'), title: 'How we use it', sub: 'Pause the apps you pick until you spend your glow' })}${ui.row({ lead: A.icon('eye'), title: 'What we never see', sub: 'Messages, browsing or which apps you open' })}${ui.row({ lead: A.icon('hand'), title: "You're in control", sub: 'Turn it off any time in Settings' })}</div>
+        ${BG.isAndroid() ? `<div class="card flat stack g2" style="padding:14px 16px;background:var(--surface-2);font-family:var(--sys)" aria-hidden="true"><div style="font-size:12px;color:var(--text-3)">Settings › Usage access</div><div class="row between"><span class="row g2"><span style="width:28px;height:28px;border-radius:8px;background:#1B2340;display:grid;place-items:center;overflow:hidden">${A.mind({ minutes: 50, size: 28, still: true })}</span><b style="font-weight:600;font-size:15px">Brainglow</b></span><span style="width:40px;height:24px;border-radius:12px;background:var(--primary);position:relative;box-shadow:0 0 0 3px var(--amber)"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span></div><div style="font-size:13px;color:var(--text-2)">Permit usage access</div></div>` : `<div class="card flat center stack g2" style="padding:18px 22px;background:var(--surface-2)"><div style="font-family:var(--sys);font-weight:600;font-size:14px">“Brainglow” Would Like to Access Screen Time</div><div class="row g2" style="justify-content:center;font-family:var(--sys);font-size:14px"><span style="flex:1;padding:8px;border-radius:10px;box-shadow:0 0 0 3px var(--amber);color:#007AFF">Continue</span><span style="flex:1;padding:8px;color:var(--text-3)">Don’t Allow</span></div><div class="t-cap">Tap Continue on the next screen</div>`}</div>
+      </div>
+      <div class="cta">${ui.btn('Continue', { act: 'askPermission' })}<button class="btn btn-ghost" style="align-self:center" data-act="permDeny">Not now</button></div>` });
+
+  /* ---------- ON-10 Limited mode ---------- */
+  S({ id: 'ON-10', name: 'Limited mode', group: 'Onboarding', wf: 'ON-10',
+    spec: { purpose: 'Make declining permission a clear path that still works (U1).', layout: 'Status pill, title, what-still-works list, two actions.',
+      components: ['Status pill (off)', 'List row', 'Primary button', 'Secondary button'], states: ['Default', 'Returned from Settings still off'],
+      interactions: ['Turn on blocking re-opens the explainer (or system Settings on iOS once denied).'], a11y: 'Status in words, never colour alone.', responsive: 'Buttons stack.' },
+    render: () => `${ui.topbar({ left: 'back', progress: [6, 8] })}
+      <div class="scroll with-cta stack g5" style="padding-top:110px">
+        <span class="pill pill-off" style="align-self:flex-start"><span class="dot"></span>Blocking off</span>
+        <div class="t-title">You can still light up</div>
+        <div class="list plain">${ui.row({ lead: A.icon('check'), title: 'Earn glow', sub: 'Works' })}${ui.row({ lead: A.icon('check'), title: 'Track offline time', sub: 'Works' })}${ui.row({ lead: A.icon('lock'), title: 'Pause apps', sub: 'Needs blocking turned on' })}</div>
+      </div>
+      <div class="cta">${ui.btn('Turn on blocking', { go: 'ON-09', mode: 'replace' })}${ui.btn('Continue without it', { kind: 'secondary', go: 'ON-12' })}</div>` });
+
+  /* ---------- ON-11 Choose apps ---------- */
+  BG.actions.pickApp = (el, d) => { const a = BG.state.ob.apps; const i = a.indexOf(d.app); i >= 0 ? a.splice(i, 1) : a.push(d.app); BG.refreshSheet(); };
+  BG.actions.pickDone = () => { BG.state.restricted = BG.state.ob.apps.slice(); BG.closeSheet(); setTimeout(BG.refresh, 250); };
+  BG.sheet('picker', (s) => `<div class="row between" style="margin-bottom:6px"><button class="txtbtn" data-close-sheet>Cancel</button><b>Choose apps</b><button class="txtbtn" data-act="pickDone">Done</button></div>
+      <div class="t-cap" style="margin-bottom:10px">${BG.isAndroid() ? 'Choose the apps to pause.' : 'System picker (iOS shows its own).'} Apps you pick stay paused until you spend glow.</div>
+      <div class="list">${['Instagram', 'YouTube', 'Reddit', 'X', 'Snapchat', 'Games'].map(a => { const on = s.ob.apps.includes(a); return `<button class="lrow" data-act="pickApp" data-app="${a}"><span class="lead">${A.app(a, { sm: true })}</span><span class="tx"><b>${a}</b></span><span class="tile ${on ? 'on' : ''}" style="all:unset"><span style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;${on ? 'background:var(--primary);color:#fff' : 'box-shadow:inset 0 0 0 2px var(--line-strong)'}">${on ? A.icon('check', 'sm') : ''}</span></span></button>`; }).join('')}</div>`);
+  S({ id: 'ON-11', name: 'Choose distracting apps', group: 'Onboarding', wf: 'ON-11',
+    spec: { purpose: 'Pick the apps that wait for your glow.', layout: 'Progress 7 of 8. Title, picker button, a card summarising the chosen apps as icons with lock badges.',
+      components: ['Secondary button', 'App icon (locked)', 'Bottom sheet (picker)', 'Primary button'], states: ['None chosen: Continue disabled, Skip available', 'Apps chosen'],
+      interactions: ['Picker opens as a sheet (system picker on iOS). Lock badges pop onto icons when you return.'], a11y: 'Summary reads as "4 apps paused: Instagram, YouTube, Reddit, X".', responsive: 'Icons wrap; large text shows a list instead.' },
+    render: (s) => `${ui.topbar({ left: 'back', progress: [7, 8] })}
+      <div class="scroll with-cta stack g5" style="padding-top:110px">
+        <div class="stack g2"><div class="t-title">Which apps should wait?</div><div class="t-cap">They stay paused until you spend your glow. Essentials always stay open.</div></div>
+        ${ui.btn('Choose apps', { kind: 'secondary', sheet: 'picker', icon: 'plus' })}
+        <div class="card stack g3"><div class="t-micro">${s.restricted.length} apps paused</div><div class="apps">${s.restricted.map(a => `<div class="ap">${A.app(a, { locked: true })}<span>${a}</span></div>`).join('')}</div></div>
+      </div>
+      <div class="cta">${ui.btn('Continue', { go: 'ON-12', disabled: !s.restricted.length })}<button class="btn btn-ghost" style="align-self:center" data-go="ON-10">Skip for now</button></div>` });
+
+  /* ---------- ON-12 Essentials ---------- */
+  S({ id: 'ON-12', name: 'These always stay open', group: 'Onboarding', wf: 'ON-12',
+    spec: { purpose: 'Make sure calls, messages, emergency, maps, banking, work and accessibility tools stay open.',
+      layout: 'Progress 8 of 8. Locked rows for system essentials, user additions, an info banner if an app was in both lists.',
+      components: ['List row (locked)', 'App icon', 'Secondary button', 'Banner (info)', 'Primary button'], states: ['Default', 'Overlap banner'],
+      interactions: ['Add apps opens the system picker. Essential always wins over restricted.'], a11y: 'Locked rows say "Always open".', responsive: 'Rows grow with text.' },
+    render: (s) => `${ui.topbar({ left: 'back', progress: [8, 8] })}
+      <div class="scroll with-cta stack g4" style="padding-top:110px">
+        <div class="t-title">These always stay open</div>
+        <div class="list">${s.essentials.map(a => ui.row({ lead: A.app(a, { sm: true }), leadBg: 'transparent', title: a, sub: 'Always open', trail: A.icon('lock', 'sm') })).join('')}</div>
+        ${ui.btn('Add apps to keep open', { kind: 'secondary', icon: 'plus', sheet: 'picker' })}
+        ${ui.banner('info', 'Emergency calls and SOS can never be paused.')}
+      </div>
+      <div class="cta">${ui.btn('Continue', { go: 'ON-13', mode: 'modal' })}</div>` });
+
+  /* ---------- ON-13 Setting up ---------- */
+  S({ id: 'ON-13', name: 'Setting up blocking', group: 'Onboarding', wf: 'ON-13',
+    spec: { purpose: 'Apply restrictions and confirm they work before saying blocking is on.', layout: 'Centred steps (28 pt markers), then the result in place.',
+      components: ['Vertical steps', 'Status pill', 'Brainglow mind (empty)', 'Primary button'], states: ['Applying', 'Ready', 'Could not confirm (degraded)'],
+      interactions: ['Each step ticks as the device confirms (marker springs to filled). Never claims success without confirmation.'], a11y: 'Step changes are announced politely.', responsive: 'Single column.' },
+    render: (s, p) => p.ready ? `
+      <div class="scroll stack g5 center" style="padding-top:150px;align-items:center">
+        <span class="pill pill-on"><span class="dot"></span>Blocking on</span>
+        ${ui.mind(0, 220, { float: false })}
+        <div class="t-title">${s.restricted.length} apps now wait for your glow</div>
+        <div class="t-cap">Your brain is dark for now. Do something offline to light the first bulb.</div>
+      </div><div class="cta">${ui.btn('Continue', { go: 'ON-14', act: 'firstRun' })}</div>` : `
+      <div class="scroll stack g6" style="padding-top:220px;align-items:center">
+        <div class="steps" id="setupSteps">${['Saving your choices', 'Pausing your apps', 'Checking it works'].map((t, i) => `<div class="st ${i === 0 ? 'now' : ''}"><i>${A.icon('check', 'sm')}</i>${t}</div>`).join('')}</div>
+        <div class="t-cap">This takes a few seconds.</div></div>`,
+    mount: (el, s, p) => { if (p.ready) return; const st = el.querySelectorAll('.st'); let i = 0; const step = () => { if (!document.body.contains(el)) return; st[i].classList.remove('now'); st[i].classList.add('done'); i++; if (i < st.length) { st[i].classList.add('now'); setTimeout(step, 750); } else setTimeout(() => BG.go('ON-13', 'replace', { ready: true }), 450); }; setTimeout(step, 750); } });
+  BG.actions.firstRun = () => { Object.assign(BG.state, { balance: 0, todayEarned: 0, todaySpent: 0, firstRun: true, ledger: [] }); };
+
+  /* ---------- HM-01 Home ---------- */
+  function homeBody(s) {
+    const lit = ui.bulbsLit(s.balance);
+    const empty = s.balance === 0;
+    const sugg = BG.orderedCats(s).slice(0, 3).map(c => BG.TASKS.find(t => t.cat === c.id));
+    const note = s.morningNote ? `<div class="banner banner-glass">${A.icon('sun')}<div><b>3 bulbs switched off overnight.</b> You have ${s.balance} min left. Yesterday: 40 min offline. <button class="link" data-set="morningNote:false">Dismiss</button></div></div>` : '';
+    const limited = s.blocking === 'off' ? `<div class="banner banner-glass">${A.icon('info')}<div><b>Blocking is off.</b> Your glow still counts. <button class="link" data-go="ON-09">Turn on</button></div></div>` : '';
+    const ovr = s.blocking === 'override' ? `<div class="banner banner-glass">${A.icon('unlock')}<div><b>Override on</b> until 6:40 pm. Your glow is unchanged. <button class="link" data-act="endOverride">End override</button></div></div>` : '';
+    const paused = s.blocking === 'paused' ? `<div class="banner banner-glass">${A.icon('pause')}<div><b>Blocking paused</b> until 9:00 am tomorrow. <button class="link" data-act="resumeBlocking">Resume now</button></div></div>` : '';
+    const sub = empty ? 'Your brain is ready to light up' : `${ui.bulbsLine(s.balance)}<span>${lit >= 45 ? 'All 45 bulbs lit' : `${lit} of 45 bulbs`}</span>`;
+    return `
+      <div class="row between" style="position:absolute;top:54px;left:16px;right:12px;z-index:5"><div class="row g2">${ui.statusPill(s, true)}${ui.streakChip ? ui.streakChip(s) : ''}</div>${glassBtn(A.icon('user'), 'data-go="ST-01" aria-label="Settings"')}</div>
+      <div class="scroll over on-scene with-tabs stack g4" style="padding-top:104px">
+        ${note}${limited}${ovr}${paused}
+        <div data-mindslot style="margin-top:${note || limited || ovr || paused ? 0 : 10}px">${ui.mind(s.balance, 300, { charging: !!s.task, dimming: !!s.unlock })}</div>
+        ${ui.balance(s.balance, sub)}
+        ${!empty && s.expiring.n ? `<div class="t-cap center">${s.expiring.n} min fade in ${s.expiring.label}</div>` : ''}
+        <div class="btn-row" style="margin-top:4px">
+          ${s.unlock ? ui.btn(`${s.unlock.app} · <span data-bind="unlockLeft">${BG.fmt(s.unlock.remaining)}</span>`, { kind: 'glass', go: 'UN-06', mode: 'modal' })
+            : ui.btn('Use time', { kind: 'glass', go: 'UN-01', disabled: empty || s.blocking === 'off', icon: 'unlock' })}
+          ${ui.btn(empty ? 'Light the first bulb' : 'Start activity', { kind: 'light', go: 'AC-01', mode: 'tab', icon: 'sparkle' })}
+        </div>
+        ${s.blocking === 'off' && !empty ? '<div class="t-cap center">Apps aren’t paused right now, so there’s nothing to unlock.</div>' : ''}
+        <div class="glasscard stack g3">
+          <div class="row between"><span class="t-micro" style="color:rgba(255,255,255,.75)">Today</span><button class="txtbtn" style="min-height:24px;padding:0;font-size:13px" data-sheet="howGlow">How glow works</button></div>
+          <div class="stack g1"><div class="row between t-body"><span>Earned</span><b class="t-num">${s.todayEarned} of ${s.earnCap} min</b></div><div class="meter amber" style="background:rgba(255,255,255,.14)"><i style="width:${100 * s.todayEarned / s.earnCap}%"></i></div></div>
+          <div class="stack g1"><div class="row between t-body"><span>Spent on apps</span><b class="t-num">${s.todaySpent} of ${s.spendCap} min</b></div><div class="meter" style="background:rgba(255,255,255,.14)"><i style="width:${100 * s.todaySpent / s.spendCap}%;background:#fff"></i></div></div>
+        </div>
+        <div class="section-label">For your goals</div>
+        <div class="row g3" style="overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none">${sugg.map(t => `<button class="glasscard stack g2" style="min-width:132px;text-align:left;padding:14px" data-act="pickTask" data-id="${t.id}" data-go="AC-03">${A.cat(t.cat, 40)}<b style="font-size:15px">${t.name}</b><span class="t-cap">${t.dur} min · +${Math.floor(t.dur / 2)} min</span></button>`).join('')}</div>
+        <button class="txtbtn" style="align-self:center;font-size:14px;opacity:.9" data-sheet="override">Need an app right now? Override</button>
+      </div>
+      ${ui.minibar(s)}${ui.tabbar(0, true)}`;
+  }
+  S({ id: 'HM-01', name: 'Home', group: 'Home', wf: 'HM-01', tab: 0, scene: 'deep', ambient: 16, light: true,
+    spec: { purpose: 'Answer at a glance: how much glow do I have, is blocking working, what is running, what can I do next.',
+      layout: 'Clean sky gradient and low hills that follow the time of day (a small sun or moon, no clouds; faint stars only at night), brain floating at the top (300 pt), balance (56 pt numerals) with a glow bar, two actions in a row, a glass Today card, a horizontal row of goal cards, the override link, a floating tab bar.',
+      components: ['Status pill (glass)', 'Streak chip (glass)', 'Brainglow mind (lg)', 'Balance', 'Bulb line', 'Glass button', 'Light button', 'Glass card', 'Meter', 'Category badge', 'Text button', 'Tab bar (on scene)', 'Mini bar'],
+      states: ['Default (25 min, 12 of 45 bulbs, the 13th half lit)', 'Fully lit (90 min): all 45 bulbs on and the brain turns pink', 'Streak shown: "9-day streak" chip beside the status pill (tap opens SK-01); hidden when turned off or before the first counted day', 'First run (dark brain)', 'Activity running (mini bar, next bulb charging)', 'Unlock running', 'Blocking off', 'Override on', 'Paused', 'Morning note'],
+      interactions: ['Brain floats (6 s loop); lit bulbs breathe (3.2 s). Returning from a credit, bulbs switch on one by one with a pop and the number counts up.', 'Override and How glow works open bottom sheets.'],
+      a11y: 'Balance is a live region. The brain has a text label with the bulb count and minutes. All banners are status messages with an action.', responsive: 'Small phones: brain 240 pt, cards scroll sideways. Large text: buttons stack, cards become a list.' },
+    render: homeBody, mount: (el) => homeMount(el) });
+  function homeMount(el) {
+    const c = BG.state.lastCredit; if (!c) return; BG.state.lastCredit = null;
+    const num = el.querySelector('[data-bind="balance"]'); BG.countTo(num, c.from, c.to, 1100);
+  }
+  S({ id: 'HM-02', name: 'Home, first run', group: 'Home', wf: 'HM-02', tab: 0, scene: 'deep', ambient: 10, light: true, demo: { balance: 0, todayEarned: 0, todaySpent: 0, firstRun: true },
+    spec: { purpose: 'Get a new person to their first lit bulb.', layout: 'Same frame as Home with a dark brain, "Your brain is ready to light up", Use time disabled until there is glow.',
+      components: ['Brainglow mind (dark)', 'Light button', 'Glass button (disabled)', 'Glass card', 'Tab bar'], states: ['Default'],
+      interactions: ['Brain still floats; no bulbs breathe. The primary action reads "Light the first bulb".'], a11y: 'Disabled Use time explains itself via the subtitle.', responsive: 'As Home.' },
+    render: homeBody });
+
+  /* ---------- override & pause sheets ---------- */
+  BG.sheet('override', (s) => `<div class="stack g4">
+      <div class="stack g1"><div class="t-head">Need access right now?</div><div class="t-cap">Override is free and never uses your glow. Essential apps are always open.</div></div>
+      <div class="list">${ui.row({ lead: A.icon('unlock'), title: 'Open one app now', sub: 'Pick the app' , act: 'overrideOne' })}${ui.row({ lead: A.icon('pause'), title: 'Pause all blocking', sub: 'For a set time', trail: '' })}</div>
+      <div class="chips">${[15, 30, 60].map(m => `<button class="chip ${s.sel.ovr === m || (!s.sel.ovr && m === 30) ? 'on' : ''}" data-set="sel.ovr:${m}">${m} min</button>`).join('')}</div>
+      ${ui.btn(`Pause for ${s.sel.ovr || 30} min`, { act: 'applyOverride' })}
+    </div>`);
+  BG.actions.applyOverride = () => { BG.state.blocking = 'override'; BG.closeSheet(); BG.toast('Override on. Your glow is unchanged.'); setTimeout(BG.refresh, 260); };
+  BG.actions.overrideOne = () => { BG.state.blocking = 'override'; BG.closeSheet(); BG.toast('Instagram is open. Override doesn’t use glow.'); setTimeout(BG.refresh, 260); };
+  BG.actions.endOverride = () => { BG.state.blocking = 'on'; BG.refresh(); BG.toast('Blocking is back on'); };
+  BG.actions.resumeBlocking = () => { BG.state.blocking = 'on'; BG.refresh(); BG.toast('Blocking is back on'); };
+  S({ id: 'HM-06', name: 'Override', group: 'Home', wf: 'HM-06', kind: 'sheet', under: 'HM-01', render: (s) => BG.sheets.override(s),
+    spec: { purpose: 'Give immediate, free access when something is urgent (FR-05, BR-07, U6).', layout: 'Bottom sheet: title and promise, two choice rows, duration chips, one primary button.',
+      components: ['Bottom sheet', 'List row', 'Chips', 'Primary button', 'Toast'], states: ['Default (30 min)', 'Opening (button spinner)', 'Could not lift one app → pause all pre-selected'],
+      interactions: ['Sheet springs up (380 ms). No task, no counter, one confirmation. A toast confirms and Home shows the override banner.'],
+      a11y: 'Sheet is a modal dialog; focus moves to the first row; swipe down or tap outside to close.', responsive: 'Grows to full height at large text.' } });
+  BG.sheet('pause', (s) => `<div class="stack g4"><div class="t-head">Pause blocking</div><div class="list">${['1 hour', 'Until tomorrow morning', '3 days', 'Choose a date'].map((t, i) => ui.row({ title: t, act: 'pauseApply', trail: i === 1 ? A.icon('check', 'sm') : '' })).join('')}</div><div class="t-cap">Your glow is kept. Unused glow still fades after 24 hours.</div>${ui.btn('Pause', { act: 'pauseApply' })}</div>`);
+  BG.actions.pauseApply = () => { BG.state.blocking = 'paused'; BG.closeSheet(); setTimeout(() => BG.go('HM-01', 'tab'), 240); };
+  S({ id: 'HM-08', name: 'Pause blocking', group: 'Home', wf: 'HM-08', kind: 'sheet', under: 'HM-01', render: (s) => BG.sheets.pause(s),
+    spec: { purpose: 'Plan a break from blocking (holiday, sick day) without stopping it completely.', layout: 'Sheet with four duration rows, a note, one primary.', components: ['Bottom sheet', 'List row', 'Primary button'], states: ['Default', 'While paused: banner on Home'], interactions: ['Selecting a row checks it; Pause returns Home with a banner.'], a11y: 'Rows are radio-like buttons.', responsive: 'Scrolls at large text.' } });
+
+  /* how glow works */
+  BG.sheet('howGlow', () => `<div class="stack g4"><div class="t-head">How glow works</div>
+    <div class="kv"><span>Earn</span><b>2 min offline = 1 min</b><span>Each bulb</span><b>2 min</b><span>Daily earn limit</span><b>60 min</b><span>Brain holds up to</span><b>90 min</b><span>All 45 bulbs lit</span><b>brain turns pink</b><span>Unused glow fades</span><b>after 24 h</b><span>Spending order</span><b>oldest first</b><span>Day resets</span><b>midnight, India time</b></div>
+    <div class="t-cap">Timer plus your word: activities are self-reported, never photographed.</div>${ui.btn('Got it', { kind: 'secondary', closeSheet: true })}</div>`);
+
+  /* ---------- System surfaces ---------- */
+  S({ id: 'SY-01', name: 'Restriction shield (iOS)', group: 'System surfaces', wf: 'SY-01', light: true,
+    spec: { purpose: 'What people see when they open a paused app. iOS shields allow only an icon, title, subtitle and two buttons.',
+      layout: 'Full-screen Dusk. App icon with lock, title, subtitle, primary and secondary buttons in system font.', components: ['Shield (system)', 'App icon (locked)'],
+      states: ['Has glow', 'No glow', 'Blocking checks failing (shown by the system as normal)'],
+      interactions: ['"Close" returns to the home screen. "Use glow or earn" posts a notification that opens Brainglow (iOS shields cannot open apps).'],
+      a11y: 'System-rendered; copy kept under 90 characters.', responsive: 'System controlled.' },
+    render: (s) => `<div class="shield"><div style="margin-top:210px">${A.app('Instagram', { locked: true })}</div>
+      <div style="font-size:24px;font-weight:700;margin-top:24px">Instagram is waiting for your glow</div>
+      <div style="font-size:16px;opacity:.75;margin-top:8px;line-height:22px">You have ${s.balance} min lit. Spend some, or do something offline first.</div>
+      <div style="position:absolute;left:24px;right:24px;bottom:48px;display:flex;flex-direction:column;gap:12px">
+        <button class="btn" style="background:#fff;color:#000;font-family:var(--sys)" data-act="shieldNotify">Use glow or earn</button>
+        <button class="btn" style="color:#fff;font-family:var(--sys)" data-go="HM-01" data-mode="tab">Close</button></div></div>` });
+  BG.actions.shieldNotify = () => BG.toast('Notification sent: Tap to open Brainglow');
+  S({ id: 'SY-05', name: 'Live Activity: unlock running', group: 'System surfaces', wf: 'SY-05', light: true, scene: 'night', demo: { unlock: { app: 'Instagram', window: 10, remaining: 462 } },
+    spec: { purpose: 'Show the unlock countdown on the lock screen and Dynamic Island without opening the app.', layout: 'Lock screen with a Live Activity card: app, time left, bulbs dimming, progress bar.',
+      components: ['Live Activity', 'Bulb line', 'App icon'], states: ['Running', 'Last minute', 'Ended (Break over, 4 s then dismissed)'],
+      interactions: ['Updates every minute from the device; the bar drains smoothly.'], a11y: 'System reads "Instagram open, 7 minutes left".', responsive: 'System controlled.' },
+    render: (s) => { const u = s.unlock || { app: 'Instagram', window: 10, remaining: 462 }; return `<div class="lockscreen"><div class="lsdate">Sunday 29 November</div><div class="lstime">9:41</div></div>
+      <div class="liveact"><div class="row g3">${A.app(u.app, { sm: true })}<div class="grow stack"><b style="font-size:16px">${u.app} is open</b><span style="opacity:.7;font-size:13px">Enjoy your break</span></div><b style="font-size:30px;font-variant-numeric:tabular-nums"><span data-bind="unlockLeft">${BG.fmt(u.remaining)}</span></b></div>
+      <div class="lp"><i style="width:${100 * u.remaining / (u.window * 60)}%"></i></div><div class="row between" style="font-size:12px;opacity:.7"><span>Brainglow</span><span>${ui.bulbsLine(BG.state.balance)}</span></div></div>`; } });
+})();
