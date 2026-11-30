@@ -275,9 +275,24 @@
           ${ui.row({ lead: lead('help'), leadBg: LEADBG, title: 'Help and support', sub: 'Questions, contact, report a problem', go: 'HP-01' })}
           ${ui.row({ lead: lead('doc'), leadBg: LEADBG, title: 'Terms and privacy', sheet: 'legalDoc', data: { 'data-p': 'privacy' } })}
         </div>
+        ${s.account ? `<div class="list"><button class="lrow" data-act="stLogoutAsk"><span class="lead" style="background:var(--error-bg);color:var(--error)">${ic('logout')}</span><span class="tx"><b style="color:var(--error)">Log out</b><small>Signed in with ${s.account}</small></span></button></div>` : ''}
         <div class="t-cap center" style="padding:8px 0 4px">Brainglow 1.0 · Days run midnight to midnight, India time.</div>
       </div></div>`;
     } });
+  /* ---------- Log out (C33): the last row of Settings when signed in ---------- */
+  BG.actions.stLogoutAsk = () => BG.dialog({ title: 'Log out of Brainglow?', text: 'Your glow, activities and settings stay saved to your account. Sign in again on any phone to pick up where you left off.',
+    actions: [{ label: 'Log out', kind: 'danger', act: 'stLogout' }, { label: 'Cancel', kind: 'primary', closeSheet: true }] });
+  BG.actions.stLogout = () => { const s = BG.state; BG.closeSheet(true); s.account = null; s.tourPending = false; BG.go('ON-02', 'fade'); BG.toast('Logged out'); };
+  S({ id: 'ST-01-signedin', name: 'Settings, signed in', group: 'Settings', wf: 'ST-01', variantOf: 'ST-01', demo: { account: 'Apple' },
+    spec: { purpose: 'When signed in, Settings ends with a clear way to log out. Logging out never deletes anything: the glow, activities and settings stay with the account.',
+      layout: 'Settings as usual. The Account section shows "Signed in with Apple" and Delete account and data. At the very end, above the version line, a single red row "Log out" with "Signed in with Apple" under it (C33).',
+      components: ['List row (danger)', 'Confirm dialog', 'Toast'],
+      states: ['Signed in: the Log out row shows', 'Guest: no Log out row; the Account section offers "Create an account" instead', 'Child account (under 13): no account, so no Log out row'],
+      interactions: ['Log out asks first: "Log out of Brainglow?" with Log out (red) and Cancel. Log out returns to Welcome with a toast "Logged out"; signing in again restores everything.'],
+      a11y: 'The row reads "Log out, signed in with Apple". The dialog is an alertdialog with focus on Cancel.',
+      responsive: 'The row grows with text size; it stays the last thing on the page.' },
+    render: (s) => BG.screens['ST-01'].render(s) });
+
 
   /* ---------- ST-07 Your brain and motion ---------- */
   BG.actions.stMotion = (el) => flip(el, () => { const s = BG.state; s.reduceMotion = !s.reduceMotion; BG.applyPrefs(); BG.refresh(); BG.toast(s.reduceMotion ? 'Animations off. Everything still works.' : 'Animations on'); });

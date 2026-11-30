@@ -115,8 +115,8 @@
   };
   BG.actions.introSkip = () => BG.go('ON-02', 'fade');
   /* ---------- ON-16 Plus, if you like: one honest, skippable offer at the very end of onboarding ---------- */
-  BG.actions.obPlus = () => { BG.state.sel.plan = 'year'; BG.openSheet('plusStore'); };
-  BG.actions.obFree = () => BG.go('HM-01', 'fade');
+  BG.actions.obPlus = () => { BG.state.tourPending = true; BG.state.sel.plan = 'year'; BG.openSheet('plusStore'); };
+  BG.actions.obFree = () => { BG.state.tourPending = true; BG.go('HM-01', 'fade'); };
   const LINKST = 'text-decoration:underline;font-weight:600;color:#fff';
   S({ id: 'ON-16', name: 'Plus, if you like', group: 'Onboarding', wf: 'new', scene: 'calm', ambient: 12, light: true,
     spec: { purpose: 'Mention Brainglow Plus once, honestly, at the end of set-up, with "Continue free" as an equal choice. The free app is complete; Plus is extra detail and looks.',
@@ -648,7 +648,7 @@
       <div class="t-cap">Brainglow is built with Apple’s Screen Time, StoreKit and CloudKit frameworks.</div>${ui.btn('Done', { kind: 'secondary', closeSheet: true })}</div>`);
   S({ id: 'HP-01', name: 'Help and support', group: 'Privacy and help', wf: 'new',
     spec: { purpose: 'Answer the common questions in the app and give a real way to reach a person, report a problem and read the legal pages (App Store rule 1.5 needs a working support contact).',
-      layout: 'Daylight. Top bar with back and "Help and support". Common questions (5 expandable rows), Get in touch (Contact support, Report a problem), Legal (Terms of Use, Privacy Policy, Acknowledgements) and the version line.',
+      layout: 'Daylight. Top bar with back and "Help and support". Common questions (5 expandable rows), a "Take the Home tour again" row (C33), Get in touch (Contact support, Report a problem), Legal (Terms of Use, Privacy Policy, Acknowledgements) and the version line.',
       components: ['Top bar', 'Disclosure rows (FAQ)', 'Section label', 'List row', 'Bottom sheet (report, legal, acknowledgements)', 'Chips', 'Text field', 'Toggle', 'Toast'],
       states: ['Default', 'A question open', 'Report sent: toast', 'Offline: the report is saved and sent later'],
       interactions: ['Questions expand in place (200 ms). Contact support opens Mail with the app version filled in. Report a problem collects a category, a few words and, if allowed, diagnostics.', 'The same support address and the Privacy Policy link appear on the App Store page and the website.'],
@@ -658,6 +658,7 @@
       <div class="scroll" style="padding-top:110px"><div class="stack g4">
         <div class="section-label">Common questions</div>
         <div class="faq">${FAQ.map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary><span>${q}</span>${ic('down', 'sm')}</summary><p>${a}</p></details>`).join('')}</div>
+        <div class="list">${ui.row({ lead: lead('home'), leadBg: LEADBG, title: 'Take the Home tour again', sub: 'A quick walk through the main parts', act: 'tourAgain' })}</div>
         <div class="section-label">Get in touch</div>
         <div class="list">
           ${ui.row({ lead: lead('mail'), leadBg: LEADBG, title: 'Contact support', sub: 'We reply within 2 working days', act: 'hpMail' })}

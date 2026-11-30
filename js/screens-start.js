@@ -256,8 +256,8 @@
         ${!empty && s.expiring.n ? `<div class="t-cap center">${s.expiring.n} min fade in ${s.expiring.label}</div>` : ''}
         <div class="btn-row" style="margin-top:4px">
           ${s.unlock ? ui.btn(`${s.unlock.app} · <span data-bind="unlockLeft">${BG.fmt(s.unlock.remaining)}</span>`, { kind: 'glass', go: 'UN-06', mode: 'modal' })
-            : ui.btn('Use time', { kind: 'glass', go: 'UN-01', disabled: empty || s.blocking === 'off' || firm, icon: 'unlock' })}
-          ${quiet ? '' : ui.btn(empty ? 'Light the first bulb' : 'Start activity', { kind: 'light', go: 'AC-01', mode: 'tab', icon: 'sparkle' })}
+            : ui.btn('Use time', { kind: 'glass', go: 'UN-01', disabled: empty || s.blocking === 'off' || firm, icon: 'unlock', data: { 'data-tour': 'spend' } })}
+          ${quiet ? '' : ui.btn(empty ? 'Light the first bulb' : 'Start activity', { kind: 'light', go: 'AC-01', mode: 'tab', icon: 'sparkle', data: { 'data-tour': 'earn' } })}
         </div>
         ${quiet ? `<div class="t-cap center">It\u2019s past your bedtime. Nothing to do until ${BG.t12(s.wd.end)}.</div>` : ''}
         ${s.blocking === 'off' && !empty ? '<div class="t-cap center">Apps aren’t paused right now, so there’s nothing to unlock.</div>' : ''}
@@ -281,11 +281,68 @@
       states: ['Default (25 min, 12 of 45 bulbs, the 13th half lit)', 'Wind-down and Buddies cards under Today (Buddies hidden under 18)', 'Wind-down on at night: "Wind-down until 6:30 am" pill (HM-01 wind-down)', 'After bedtime (C32): no Start activity button and no goal cards; one line says "It’s past your bedtime. Nothing to do until 6:30 am." Use time and Override stay', 'Fully lit (90 min): all 45 bulbs on and the brain turns pink', 'Streak shown: "9-day streak" chip beside the status pill (tap opens SK-01); hidden when turned off or before the first counted day', 'First run (dark brain)', 'Activity running (mini bar, next bulb charging)', 'Unlock running', 'Blocking off', 'Override on', 'Paused', 'Morning note'],
       interactions: ['Brain floats (6 s loop); lit bulbs breathe (3.2 s). Returning from a credit, bulbs switch on one by one with a pop and the number counts up.', 'Override and How glow works open bottom sheets.'],
       a11y: 'Balance is a live region. The brain has a text label with the bulb count and minutes. All banners are status messages with an action.', responsive: 'Small phones: brain 240 pt, cards scroll sideways. Large text: buttons stack, cards become a list.' },
-    render: homeBody, mount: (el) => homeMount(el) });
+    render: homeBody, mount: (el) => { homeMount(el); const s = BG.state; if (s.tourPending && !s.tourDone && !el.closest('.static')) setTimeout(() => { if (document.body.contains(el)) BG.tour(el); }, s.reduceMotion ? 0 : 450); } });
+  /* ---------- Home tour (C33) ----------
+     The first time someone lands on Home after set-up, a short walkthrough points at the main parts, one at a time:
+     a spotlight on the part, a small card with one plain line, Next, and "Skip tour" on every step. It runs once;
+     Settings › Help and support › "Take the Home tour again" replays it. */
+  const TOUR = [
+    ['[data-mindslot] .mind-svg', 'This is your brain', 'Time offline lights it up, one bulb at a time.'],
+    ['.balance', 'Your glow', 'Each minute of glow is a minute in the apps you choose.'],
+    ['[data-tour="earn"]', 'Earn glow', 'Start an activity. 2 minutes offline = 1 minute of glow.'],
+    ['[data-tour="spend"]', 'Spend glow', 'Open a paused app for a set time.'],
+    ['.tabbar', 'Find your way', 'Activities, your wallet and insights are down here.'],
+  ];
+  const tourCard = (i, n, t, p) => `<div class="tour-card" role="document"><span class="tour-n">${i + 1} of ${n}</span><b class="tour-t">${t}</b><p class="tour-p">${p}</p>
+    <div class="tour-a"><button class="txtbtn tour-skip" type="button">Skip tour</button><button class="btn btn-light sm tour-next" type="button"><span>${i + 1 === n ? 'Done' : 'Next'}</span></button></div></div>`;
+  BG.tour = (el) => {
+    const s = BG.state, steps = TOUR.filter(([q]) => el.querySelector(q)); if (!steps.length) return;
+    s.tourPending = false;
+    const box = document.createElement('div'); box.className = 'tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Home tour');
+    box.innerHTML = '<div class="tour-hole"></div><div class="tour-slot"></div>'; el.appendChild(box);
+    const hole = box.querySelector('.tour-hole'), slot = box.querySelector('.tour-slot');
+    let i = 0;
+    const end = () => { s.tourDone = true; box.classList.add('out'); document.removeEventListener('keydown', key); window.removeEventListener('resize', place); setTimeout(() => box.remove(), s.reduceMotion ? 0 : 240); };
+    const key = (e) => { if (e.key === 'Escape') end(); };
+    /* measure the target in the screen's own (unscaled) units, then put the card below it in the top half, above it in the bottom half */
+    const place = () => {
+      const [q] = steps[i] || [], tg = q && el.querySelector(q), card = slot.firstElementChild; if (!tg || !card) return;
+      const er = el.getBoundingClientRect(), k = er.width / (el.offsetWidth || er.width), r = tg.getBoundingClientRect();
+      const pad = 8, x = (r.left - er.left) / k - pad, y = (r.top - er.top) / k - pad, w = r.width / k + pad * 2, h = r.height / k + pad * 2, H = el.offsetHeight || er.height / k;
+      Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: q.startsWith('[data-mindslot]') ? '50%' : '22px' });
+      const ch = card.offsetHeight;
+      card.style.bottom = 'auto';
+      card.style.top = (y + h / 2 < H * .55 ? Math.min(H - ch - 14, y + h + 14) : Math.max(56, y - ch - 14)) + 'px';
+    };
+    const show = () => {
+      const [q, t, p] = steps[i]; if (!el.querySelector(q)) { end(); return; }
+      slot.innerHTML = tourCard(i, steps.length, t, p);
+      const card = slot.firstElementChild;
+      card.querySelector('.tour-skip').onclick = (e) => { e.stopPropagation(); BG.haptic('selection'); end(); };
+      card.querySelector('.tour-next').onclick = (e) => { e.stopPropagation(); BG.haptic('selection'); if (++i >= steps.length) end(); else show(); };
+      place();
+      card.querySelector('.tour-next').focus({ preventScroll: true });
+    };
+    window.addEventListener('resize', place);
+    /* the buttons handle their own taps; anything else that reaches the overlay stops here, so nothing behind it is pressed */
+    box.addEventListener('click', (e) => { e.stopPropagation(); });
+    document.addEventListener('keydown', key);
+    show();
+  };
+  BG.actions.tourAgain = () => { BG.state.tourDone = false; BG.state.tourPending = true; BG.go('HM-01', 'tab'); };
   function homeMount(el) {
     const c = BG.state.lastCredit; if (!c) return; BG.state.lastCredit = null;
     const num = el.querySelector('[data-bind="balance"]'); BG.countTo(num, c.from, c.to, 1100);
   }
+  S({ id: 'HM-01-tour', name: 'Home tour', group: 'Home', wf: 'new', variantOf: 'HM-01', tab: 0, scene: 'deep', ambient: 16, light: true,
+    spec: { purpose: 'A short, skippable walkthrough the first time someone lands on Home after set-up, so the main parts make sense without reading a manual.',
+      layout: 'Home, dimmed, with a spotlight (soft ring) on one part at a time and a small card near it: "1 of 5", a title, one plain line, "Skip tour" (text) and Next (light, small). Steps: the brain, your glow, Start activity, Use time, the tab bar. The last step says Done.',
+      components: ['Home (HM-01)', 'Spotlight', 'Tour card', 'Text button', 'Light button (small)'],
+      states: ['Runs once, after the Plus screen at the end of set-up', 'Skip tour on any step ends it for good', 'After bedtime, the Start activity step is left out because the button is hidden', 'Replay: Settings › Help and support › Take the Home tour again'],
+      interactions: ['The spotlight glides to the next part (380 ms ease-out); the card moves above or below it. Next and Skip give a selection haptic. Escape (keyboard) skips. Taps outside the card do nothing, so nothing is pressed by accident.', 'Reduced motion: the spotlight jumps instead of gliding.'],
+      a11y: 'A modal dialog labelled "Home tour"; focus moves to Next on each step; "1 of 5" is read with the title. Skip tour is always reachable.',
+      responsive: 'The card sits below the spotlight in the top half and above it in the bottom half, always inside the screen.' },
+    render: (s) => homeBody(s) + `<div class="tour" aria-hidden="true"><div class="tour-hole" style="left:22px;top:104px;width:322px;height:278px;border-radius:50%"></div><div class="tour-slot">${tourCard(0, 5, TOUR[0][1], TOUR[0][2]).replace('class="tour-card"', 'class="tour-card" style="top:396px"')}</div></div>` });
   S({ id: 'HM-02', name: 'Home, first run', group: 'Home', wf: 'HM-02', tab: 0, scene: 'deep', ambient: 10, light: true, demo: { balance: 0, todayEarned: 0, todaySpent: 0, firstRun: true },
     spec: { purpose: 'Get a new person to their first lit bulb.', layout: 'Same frame as Home with a dark brain, "Your brain is ready to light up", Use time disabled until there is glow.',
       components: ['Brainglow mind (dark)', 'Light button', 'Glass button (disabled)', 'Glass card', 'Tab bar'], states: ['Default'],
