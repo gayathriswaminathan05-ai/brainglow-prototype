@@ -1,11 +1,12 @@
-/* Future skin switch (C21). Classic is the default. Future: Simulate › Look, the phone Menu, or #future in the link.
+/* Look switch (C21). Future is the default look since C28; Classic stays one tap away: Simulate › Look, the phone Menu,
+   or #classic in the link (#future still works).
    The art (deep-space scene, holographic brain) comes from art.js; the look from css/future.css. */
 (function () {
   const A = ART, ui = BG.ui;
   const base0 = BG.base;
-  BG.base = () => Object.assign(base0(), { skin: 'classic' });
-  if (!BG.state.skin) BG.state.skin = 'classic';
-  try { if (typeof location !== 'undefined' && /(^|[#&])future(\b|$)/.test(location.hash)) BG.state.skin = 'future'; } catch (e) { /* no location in Node */ }
+  BG.base = () => Object.assign(base0(), { skin: 'future' });
+  BG.state.skin = 'future';
+  try { if (typeof location !== 'undefined' && /(^|[#&])classic(\b|$)/.test(location.hash)) BG.state.skin = 'classic'; } catch (e) { /* no location in Node */ }
   const ap = BG.applyPrefs;
   BG.applyPrefs = () => {
     A.setSkin(BG.state.skin);

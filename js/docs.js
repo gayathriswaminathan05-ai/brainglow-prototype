@@ -80,7 +80,7 @@
   /* ---------------- views & hash routing ---------------- */
   const VIEWS = ['prototype', 'screens', 'components', 'foundations', 'empty-mind', 'grey-brain'];
   /* #phone (starts at the splash) and #phone-home (starts at Home) show only the app, filling a real phone's screen */
-  const PHONE = ['phone', 'phone-home', 'future'];
+  const PHONE = ['phone', 'phone-home', 'future', 'classic'];
   /* the shared tester link (built by tools/build-share.sh) sets window.BG_TESTER: only the app, always from the splash */
   const TESTER = !!window.BG_TESTER;
   /* on a phone-sized screen (e.g. the Claude app), the Prototype tab itself opens full screen */
@@ -119,7 +119,7 @@
     $('#flows').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) jump(b.dataset.jump); });
   }
   const SIMS = [
-    ['Look', 'skin', [['classic', 'Classic'], ['future', 'Future']]],
+    ['Look', 'skin', [['future', 'Future'], ['classic', 'Classic']]],
     ['Platform', 'platform', [['ios', 'iPhone'], ['android', 'Android']]],
     ['Age range', 'ageRange', [['18+', '18+'], ['13-17', '13–17'], ['u13', 'Under 13']]],
     ['Time of day', 'tod', [['auto', 'Auto (clock)'], ['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']]],
@@ -196,7 +196,7 @@
       <div class="pm-h">Time of day</div>
       <div class="pm-seg" role="group" aria-label="Time of day">${tods.map(([v, l]) => `<button class="${s.tod === v ? 'on' : ''}" data-pmtod="${v}" aria-pressed="${s.tod === v}">${l}</button>`).join('')}</div>
       <div class="pm-h">Appearance</div>
-      <div class="pm-seg" role="group" aria-label="Look">${[['classic', 'Classic'], ['future', 'Future']].map(([v, l]) => `<button class="${(s.skin || 'classic') === v ? 'on' : ''}" data-pmskin="${v}" aria-pressed="${(s.skin || 'classic') === v}">${l}</button>`).join('')}</div>
+      <div class="pm-seg" role="group" aria-label="Look">${[['future', 'Future'], ['classic', 'Classic']].map(([v, l]) => `<button class="${(s.skin || 'future') === v ? 'on' : ''}" data-pmskin="${v}" aria-pressed="${(s.skin || 'future') === v}">${l}</button>`).join('')}</div>
       <div class="pm-seg" role="group" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button class="${s.theme === v ? 'on' : ''}" data-pmtheme="${v}" aria-pressed="${s.theme === v}">${l}</button>`).join('')}</div>
       <div class="pm-h">More</div>
       ${MENU_VIEWS.map(([h, l]) => `<a class="item" href="#${h}">${l}</a>`).join('')}`;
@@ -309,7 +309,7 @@
     fitDevice(); window.addEventListener('resize', () => { document.documentElement.classList.toggle('phone-mode', isPhone()); fitDevice(); });
     window.addEventListener('hashchange', showView); showView();
     if (TESTER) startTester();
-    BG.go(TESTER || location.hash === '#phone' || location.hash === '#future' ? 'SP-01' : 'HM-01', 'fade');
+    BG.go(TESTER || location.hash === '#phone' || location.hash === '#future' || location.hash === '#classic' ? 'SP-01' : 'HM-01', 'fade');
   });
 
   /* ---------------- tester build ---------------- */
