@@ -42,18 +42,18 @@
   BG.actions.ageShare = () => { const s = BG.state; BG.closeSheet(true); s.ageShared = true; s.ageRange = '18+'; BG.toast('Age range shared: 18 or older'); BG.go('ON-05'); };
   BG.actions.ageDont = () => { BG.closeSheet(true); BG.state.ageManual = true; BG.refresh(); };
   BG.actions.agePick = (el, d) => { const s = BG.state; s.ageRange = d.r; if (d.r !== '18+') s.ob.analytics = false; BG.go(d.r === 'u13' ? 'ON-04' : 'ON-05'); };
-  S({ id: 'ON-03', name: 'How old are you?', group: 'Onboarding', wf: 'ON-03',
+  S({ id: 'ON-03', name: 'Which age group?', group: 'Onboarding', wf: 'ON-03',
     spec: { purpose: 'Brainglow is for everyone. Ask one light question, an age range, so the right defaults apply: under 13 sets up with a parent; under 18 keeps buddies and usage stats off. No birthday, no form.',
-      layout: 'Progress 1 of 8. Title "How old are you?" and one line, then three 60 pt choice rows. Nothing else: no illustration, no extra explanation rows, no pinned button.',
+      layout: 'Progress 1 of 8. Title "Which age group are you in?" and one line, then three 60 pt choice rows. Nothing else: no illustration, no extra explanation rows, no pinned button.',
       components: ['Top bar with progress', 'List row (choice) ×3'],
       states: ['Default: three choices', 'Native, iOS 26+: if the Apple Account already shares an age range through Declared Age Range, this screen is skipped and the shared range is used. If iOS asks, Apple shows its own sheet; this screen is only the fallback', 'After a choice: Under 13 → Set up with a parent (ON-04); otherwise → Your data, plainly (ON-05)'],
       interactions: ['Tapping a row chooses it and moves on straight away (push). No Continue button.', 'Brainglow keeps only the range on the phone; it never sees a birth date.'],
-      a11y: 'The three rows are a radio group labelled "How old are you?". Progress exposes "step 1 of 8".',
+      a11y: 'The three rows are a radio group labelled "Which age group are you in?". Progress exposes "step 1 of 8".',
       responsive: 'Rows grow with Dynamic Type; nothing is pinned, so nothing can be hidden on short screens.' },
     render: () => `${ui.topbar({ left: 'back', progress: [1, 12] })}
       <div class="scroll stack g5" style="padding-top:110px">
-        <div class="stack g2"><div class="t-title">How old are you?</div><div class="t-cap">So we can set the right defaults. We never ask for your birthday.</div></div>
-        <div class="list" role="radiogroup" aria-label="How old are you?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r } })).join('')}</div>
+        <div class="stack g2"><div class="t-title">Which age group are you in?</div><div class="t-cap">It sets safe defaults for you. No birthday needed.</div></div>
+        <div class="list" role="radiogroup" aria-label="Which age group are you in?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r } })).join('')}</div>
       </div>` });
 
   /* ---------- ON-04 Set up with a parent (under 13) ---------- */
@@ -122,28 +122,28 @@
       const cats = BG.orderedCats(s).slice(0, 2);
       return `${ui.topbar({ left: 'back', progress: [9, 12] })}
       <div class="scroll with-cta stack g4" style="padding-top:110px">
-        <div class="stack g2"><div class="t-title">Picked for your goals</div><div class="t-cap">Keep the ones you like. Every 2 minutes offline lights 1 minute of glow.</div></div>
+        <div class="stack g2"><div class="t-title">A few to start with</div><div class="t-cap">Keep the ones you like. Every 2 minutes offline lights 1 minute of glow.</div></div>
         <div class="row g2 wrap">${ui.btn('Create my own', { kind: 'secondary', sm: true, icon: 'plus', act: 'acNewDraft', go: 'AC-04', mode: 'modal' })}<button class="btn btn-ghost sm" data-go="AC-01">See all categories</button></div>
         ${cats.map(c => `<div class="section-label">${c.name}</div><div class="list">${BG.TASKS.filter(t => t.cat === c.id).slice(0, 2).map(t => ui.row({ lead: A.cat(t.cat, 36), leadBg: 'transparent', title: t.name, sub: `${t.dur} min · earns ${Math.floor(t.dur / 2)} min`, trail: ui.toggle(true, { label: t.name }) })).join('')}</div>`).join('')}
       </div>
       <div class="cta">${ui.btn('Continue', { go: 'ON-08' })}</div>`;
     } });
 
-  /* ---------- ON-08 Meet your brain ---------- */
-  S({ id: 'ON-08', name: 'Meet your brain', group: 'Onboarding', wf: 'ON-08', scene: 'calm', ambient: 10, light: true,
+  /* ---------- ON-08 How glow works (C27: was "Meet your brain") ---------- */
+  S({ id: 'ON-08', name: 'How glow works', group: 'Onboarding', wf: 'ON-08', scene: 'calm', ambient: 10, light: true,
     spec: { purpose: 'Teach the bulb model before permissions: offline time lights bulbs, apps use the light, light fades after 24 hours.',
-      layout: 'Home sky for the time of day. Brain (240 pt) with a live demo, three numbered rules in a glass card, Got it pinned.',
+      layout: 'Calm sky. Brain (240 pt) with a live demo, the plain title "How glow works", three short numbered rules in a glass card, Got it pinned. No character introduction (C27).',
       components: ['Brainglow mind (charging)', 'Glass card', 'Vertical steps', 'Light button'], states: ['Demo playing', 'Reduced motion: still frames with the same numbers'],
       interactions: ['The next bulb pulses while "charging", then switches on with a 600 ms spring pop. Tap the brain to replay.'],
       a11y: 'Rules are an ordered list because they are a sequence. The demo has a text equivalent.', responsive: 'Brain shrinks to 200 pt on small phones.' },
     render: () => `${ui.topbar({ left: 'back', clear: true, glass: true, right: '<button class="txtbtn" data-go="ON-09">Skip</button>' })}
       <div class="scroll over on-scene stack g5 with-cta" style="padding-top:${BG.short() ? 84 : 96}px">
         <div data-act="replayDemo" id="demoMind">${ui.mind(12, BG.short() ? 200 : 250, { charging: true })}</div>
-        <div class="t-title center">This is your brain on Brainglow</div>
+        <div class="t-title center">How glow works</div>
         <ol class="glasscard stack g3" style="margin:0;padding:18px 18px 18px 38px">
-          <li><b>Every 2 minutes offline</b> lights 1 minute of glow.</li>
-          <li><b>Each bulb holds 2 minutes of glow.</b> Light all 45 (90 min) and your brain turns pink.</li>
-          <li><b>Spend the glow</b> on the apps you pick. Unused glow fades after 24 hours.</li>
+          <li><b>2 minutes offline</b> = 1 minute of glow.</li>
+          <li><b>Spend glow</b> on the apps you choose.</li>
+          <li><b>Unused glow fades</b> after 24 hours.</li>
         </ol>
       </div>
       <div class="cta clear">${ui.btn('Got it', { kind: 'light', go: 'ON-09' })}</div>`,
@@ -162,7 +162,7 @@
       a11y: 'Reasons read as a list. The pointer illustration is decorative.', responsive: 'Illustration hides on small phones at large text.' },
     render: (s) => `${ui.topbar({ left: 'back', progress: [10, 12] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
-        <div class="t-title">Let Brainglow pause your apps</div>${BG.about && BG.about.hoursGuess(s) ? `<div class="t-cap">You guessed ${BG.about.stLabel(s).toLowerCase()} a day${BG.about.hi(s)}. To help you win some of it back, ${BG.isAndroid() ? 'Android' : 'iPhone'} needs your permission first.</div>` : ''}${BG.isAndroid() ? '<div class="t-cap">Android asks for two permissions in Settings: usage access and display over other apps.</div>' : ''}
+        <div class="t-title">Let Brainglow pause your apps</div><div class="t-cap">To pause the apps you choose, ${BG.isAndroid() ? 'Android' : 'iPhone'} needs your permission.</div>${BG.isAndroid() ? '<div class="t-cap">Android asks for two permissions in Settings: usage access and display over other apps.</div>' : ''}
         <div class="list plain">${ui.row({ lead: A.icon('lock'), title: 'How we use it', sub: 'Pause the apps you pick until you spend your glow' })}${ui.row({ lead: A.icon('eye'), title: 'What we never see', sub: 'Messages, browsing or which apps you open' })}${ui.row({ lead: A.icon('hand'), title: "You're in control", sub: 'Turn it off any time in Settings' })}</div>
         ${BG.isAndroid() ? `<div class="card flat stack g2" style="padding:14px 16px;background:var(--surface-2);font-family:var(--sys)" aria-hidden="true"><div style="font-size:12px;color:var(--text-3)">Settings › Usage access</div><div class="row between"><span class="row g2"><span style="width:28px;height:28px;border-radius:8px;background:#1B2340;display:grid;place-items:center;overflow:hidden">${A.mind({ minutes: 50, size: 28, still: true })}</span><b style="font-weight:600;font-size:15px">Brainglow</b></span><span style="width:40px;height:24px;border-radius:12px;background:var(--primary);position:relative;box-shadow:0 0 0 3px var(--amber)"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span></div><div style="font-size:13px;color:var(--text-2)">Permit usage access</div></div>` : `<div class="card flat center stack g2" style="padding:18px 22px;background:var(--surface-2)"><div style="font-family:var(--sys);font-weight:600;font-size:14px">“Brainglow” Would Like to Access Screen Time</div><div class="row g2" style="justify-content:center;font-family:var(--sys);font-size:14px"><span style="flex:1;padding:8px;border-radius:10px;box-shadow:0 0 0 3px var(--amber);color:#007AFF">Continue</span><span style="flex:1;padding:8px;color:var(--text-3)">Don’t Allow</span></div><div class="t-cap">Tap Continue on the next screen</div>`}</div>
       </div>

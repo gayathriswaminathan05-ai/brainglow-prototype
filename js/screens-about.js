@@ -1,6 +1,6 @@
 /* "About you" onboarding questions (C20), after studying Opal's onboarding: a few honest inputs that Brainglow really uses,
    asked before the permission step so the set-up feels personal. Every answer stays on the phone; every question can be skipped.
-   Flow: ON-05 Your data → ON-17 Name → ON-06 Goals → ON-18 Your days → ON-19 Screen time → ON-20 When → ON-21 Time back → ON-22 Your promise → ON-07. */
+   Flow: ON-05 Your data → ON-17 Name → ON-06 Goals → ON-18 Your days → ON-19 Screen time → ON-20 When → ON-21 Time back → ON-22 Your plan → ON-07. */
 (function () {
   const A = ART, ui = BG.ui, S = BG.screen;
   const STEPS = 12;
@@ -35,14 +35,14 @@
   };
 
   /* ---------- ON-17 Name ---------- */
-  S({ id: 'ON-17', name: 'What should we call you?', group: 'Onboarding', wf: 'new',
+  S({ id: 'ON-17', name: 'Your first name', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'A first name makes Brainglow feel like yours: it is used in a few kind lines (your promise, the permission step, your weekly Glow Story) and as your default buddy name. Optional; it never leaves the phone.',
       layout: 'Progress 3 of 12. Title and one line, one text field, Continue and Skip pinned.',
       components: ['Top bar with progress', 'Text field', 'Primary button', 'Text button'],
       states: ['Empty: Continue still works (skips the name)', 'Typed: used from the next screen on', 'Up to 30 characters'],
       interactions: ['The keyboard opens with the field focused. Return or Continue moves on. Skip moves on without a name.'],
       a11y: 'The field is labelled "First name, optional". Skip is a real button.', responsive: 'Pinned buttons stay above the keyboard.' },
-    render: (s) => `${head(3, 'What should we call you?', 'Just a first name. It stays on this iPhone.')}
+    render: (s) => `${head(3, 'What\'s your first name?', 'Optional. It stays on this iPhone.')}
         <div class="field"><label for="obNameIn">First name <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><div class="box"><input id="obNameIn" data-input="obName" value="${ui.esc(s.ob.name || '')}" placeholder="Your name" autocomplete="given-name" maxlength="30" aria-label="First name, optional"></div></div>
       </div>
       <div class="cta">${ui.btn('Continue', { go: 'ON-06' })}<button class="btn btn-ghost" style="align-self:center" data-act="obSkipName">Skip</button></div>` });
@@ -56,7 +56,7 @@
       states: ['Nothing chosen', 'Chosen: a check, then the next screen', '"Rather not say" is a full answer, not a skip'],
       interactions: ['One tap chooses and moves on after 160 ms (selection haptic).'],
       a11y: 'A radio group: "What fills your days?". Each row is a radio button.', responsive: 'Rows grow with text size.' },
-    render: () => `${head(5, 'What fills most of your days?', 'So we suggest activities that fit your life.')}
+    render: () => `${head(5, 'What do you spend most days on?', 'So we can suggest activities that fit.')}
         ${single('days', [['study', 'Studying'], ['work', 'Work'], ['care', 'Looking after family'], ['create', 'Making things'], ['free', 'My time is my own', 'Retired, between jobs or taking a break'], ['none', 'Rather not say']], 'ON-19')}
       </div><div class="cta"></div>` });
 
@@ -68,7 +68,7 @@
       states: ['Chosen: moves on', '"I\'m not sure": no comparison is ever shown'],
       interactions: ['One tap chooses and moves on.', 'Never judged: no red, no "that\'s a lot".'],
       a11y: 'A radio group with full labels ("3 to 5 hours").', responsive: 'Rows grow with text size.' },
-    render: () => `${head(6, 'How long are you on your phone each day?', 'Best guess is fine. Nobody is judging.')}
+    render: () => `${head(6, 'About how many hours a day are you on your phone?', 'A rough guess is fine.')}
         ${single('screenTime', Object.entries(ST).map(([k, [l]]) => [k, l]), 'ON-20')}
       </div><div class="cta"></div>` });
 
@@ -80,52 +80,49 @@
       states: ['None chosen: Continue says "Not sure, skip"', 'Late at night chosen: the promise screen shows "Wind-down from 10:30 pm"'],
       interactions: ['Tap rows to toggle. Continue moves on.'],
       a11y: 'Each row is a checkbox with its state read out.', responsive: 'Rows grow with text size.' },
-    render: (s) => `${head(7, 'When does scrolling pull you in most?', 'Pick any. We\'ll help at those moments.')}
+    render: (s) => `${head(7, 'When do you scroll the most?', 'Pick any.')}
         ${multi('when', [['morning', 'First thing in the morning'], ['day', 'During work or study'], ['evening', 'In the evening'], ['late', 'Late at night, in bed']])}
       </div>
       <div class="cta">${ui.btn((s.ob.when || []).length ? 'Continue' : 'Not sure, skip', { go: 'ON-21' })}</div>` });
 
   /* ---------- ON-21 Time back each day ---------- */
   S({ id: 'ON-21', name: 'Time you want back', group: 'Onboarding', wf: 'new',
-    spec: { purpose: 'A gentle daily goal in the person\'s own words. It becomes the "days back this year" promise and a quiet daily target. Never a limit, never a streak breaker.',
+    spec: { purpose: 'A gentle daily goal in the person\'s own words. It becomes the plan on the next screen (how many bulbs a day it lights) and a quiet daily target. Never a limit, never a streak breaker.',
       layout: 'Progress 8 of 12. Title and one line, four one-tap rows (30 min, 1 hour, 2 hours, 3 hours), each with what it adds up to in a year.',
       components: ['Top bar with progress', 'List rows (single choice)'],
       states: ['Default: 1 hour pre-selected', 'Chosen: moves on to your promise'],
       interactions: ['One tap chooses and moves on.'],
-      a11y: 'Rows read as "1 hour a day, about 15 days a year".', responsive: 'Rows grow with text size.' },
-    render: () => `${head(8, 'How much time do you want back each day?', 'A goal, not a rule. You can change it any time.')}
-        ${single('back', [[30, '30 minutes', 'About 8 days a year'], [60, '1 hour', 'About 15 days a year'], [120, '2 hours', 'About a month a year'], [180, '3 hours', 'About 46 days a year']], 'ON-22')}
+      a11y: 'Rows read as "1 hour, a proper break, every day".', responsive: 'Rows grow with text size.' },
+    render: () => `${head(8, 'How much time offline each day?', 'Your daily goal. Change it any time.')}
+        ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', 'A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Most of an evening, offline']], 'ON-22')}
       </div><div class="cta"></div>` });
 
-  /* ---------- ON-22 Your promise ---------- */
+  /* ---------- ON-22 Your plan ---------- */
   BG.actions.obPromise = () => {
     const s = BG.state;
     if (BG.about.nightly(s)) { s.wd = Object.assign({}, s.wd, { on: true }); }
     BG.haptic('success'); BG.go('ON-07');
   };
-  S({ id: 'ON-22', name: 'Your promise', group: 'Onboarding', wf: 'new', scene: 'calm', light: true,
-    spec: { purpose: 'Turn the answers into a clear, kind promise before asking for permission: the days you will win back this year, and what Brainglow has set up for you. Framed as gain, never loss.',
-      layout: 'Calm sky (no sun or moon). The brain (150 pt), "That\'s 15 days back this year, Sam" with the number as the hero, then three plain lines of what is set up (activities for your goals; wind-down from 10:30 pm when late nights or sleep were chosen; a daily goal of 1 hour offline). One button pinned.',
-      components: ['Scene (calm)', 'Brainglow mind', 'Hero number', 'Plain check lines (no card)', 'Light button'],
-      states: ['With a name: the headline ends with it', 'Late night or Sleep chosen: the wind-down line appears and wind-down is switched on (10:30 pm to 6:30 am)', 'Screen time guessed: a line "About 1 in 4 of your phone hours, back" (from the guess); "I\'m not sure": the line is left out'],
-      interactions: ['"Set it up" (success haptic) goes to the starter activities, then the brain, then permission.'],
-      a11y: 'Headline is a level-1 heading; the three lines are a list.', responsive: 'The brain hides first on short screens.' },
+  S({ id: 'ON-22', name: 'Your plan', group: 'Onboarding', wf: 'new', scene: 'calm', light: true,
+    spec: { purpose: 'Turn the answers into a short plan in the brain\'s own terms before asking for permission: how many bulbs your daily offline goal lights, and what Brainglow has set up. No lifetime projections and no loss framing (C25: copy made our own, away from other apps\' "years of your life" promises).',
+      layout: 'Calm sky (no sun or moon). The brain (150 pt) lit to the daily goal, a small "Your plan, Sam" label, the headline "1 hour offline a day", one short line ("That lights 15 bulbs."), then up to two plain check lines (activities for your goals; wind-down from 10:30 pm when late nights or sleep were chosen). One button pinned: Continue. Kept short on purpose (C26).',
+      components: ['Scene (calm)', 'Brainglow mind', 'Headline', 'Plain check lines (no card)', 'Light button'],
+      states: ['With a name: the label reads "Your plan, Sam"', 'Late night or Sleep chosen: the wind-down line appears and wind-down is switched on (10:30 pm to 6:30 am)', 'Goal of 2 hours or more: "That lights 30 bulbs, the most in a day." (the daily 60-minute limit)'],
+      interactions: ['Continue (success haptic) goes to the starter activities, then the brain, then permission.'],
+      a11y: 'Headline is a level-1 heading; the lines are a list.', responsive: 'The brain hides first on short screens.' },
     render: (s) => {
-      const d = BG.about.daysBack(s), h = BG.about.hoursGuess(s), share = h ? Math.max(1, Math.round(h / ((s.ob.back || 60) / 60))) : 0;
-      const lines = [
-        `Activities picked for your goals${s.ob.days && s.ob.days !== 'none' ? ' and your days' : ''}`,
-        BG.about.nightly(s) ? 'Wind-down from 10:30 pm, so nights stay yours' : null,
-        `A daily goal of ${s.ob.back >= 60 ? (s.ob.back / 60) + (s.ob.back === 60 ? ' hour' : ' hours') : s.ob.back + ' minutes'} offline. A goal, never a rule`,
-      ].filter(Boolean);
+      const back = s.ob.back || 60, bulbs = Math.min(30, Math.round(back / 4));
+      const goal = back >= 60 ? (back / 60) + (back === 60 ? ' hour' : ' hours') : back + ' minutes';
+      const lines = [`Activities for your goals`, BG.about.nightly(s) ? 'Wind-down from 10:30 pm' : null].filter(Boolean);
       return `<div class="scroll over on-scene stack g4 with-cta" style="padding-top:${BG.short() ? 84 : 104}px">
-        ${BG.short() ? '' : ui.mind(Math.min(90, Math.round(d * 2)), 150)}
+        ${BG.short() ? '' : ui.mind(bulbs * 2, 150)}
         <div class="stack g2 center">
-          <span class="t-micro" style="color:rgba(255,255,255,.72)">Your promise</span>
-          <div class="t-hero" role="heading" aria-level="1">That's ${d} days back this year${BG.about.hi(s)}</div>
-          ${share > 1 ? `<div class="t-body" style="color:rgba(255,255,255,.86)">About 1 in ${share} of your phone hours, given back to real life.</div>` : ''}
+          <span class="t-micro" style="color:rgba(255,255,255,.72)">Your plan${BG.about.hi(s)}</span>
+          <div class="t-hero" role="heading" aria-level="1">${goal[0].toUpperCase() + goal.slice(1)} offline a day</div>
+          <div class="t-body" style="color:rgba(255,255,255,.86)">That lights ${bulbs} bulbs${bulbs >= 30 ? ', the most in a day' : ''}.</div>
         </div>
         <div class="stack g2" style="margin-top:4px">${lines.map(l => `<div class="check-li">${A.icon('check', 'sm')}<span>${l}</span></div>`).join('')}</div>
       </div>
-      <div class="cta clear on-scene">${ui.btn('Set it up', { kind: 'light', act: 'obPromise' })}</div>`;
+      <div class="cta clear on-scene">${ui.btn('Continue', { kind: 'light', act: 'obPromise' })}</div>`;
     } });
 })();

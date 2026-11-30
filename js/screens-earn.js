@@ -249,13 +249,13 @@
     return `${ui.topbar({ left: `<button class="iconbtn" data-act="acClose" aria-label="Close">${A.icon('close')}</button>`, title: 'New activity' })}
       <div class="scroll with-cta" style="padding-top:110px"><div class="stack g5">
         ${d.err === 'limit' ? ui.banner('error', `<b>You have ${s.custom.length} activities, the most you can keep.</b> Archive one to add another. Its history and glow stay.`) : ''}
-        <div class="field"><label>Category</label>
-          <div class="chips" role="radiogroup" aria-label="Category">${BG.CATS.map(c => `<button class="chip ${c.id === d.cat ? 'on' : ''}" role="radio" aria-checked="${c.id === d.cat}" data-set="draft.cat:${c.id}" style="padding:0 14px 0 6px">${A.cat(c.id, 28)}${c.name}</button>`).join('')}</div>
-        </div>
         <div class="field ${bad ? 'bad' : ''}">
           <div class="row between"><label>Name <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><span class="count" data-count ${len > 40 ? 'style="color:var(--error)"' : ''}>${len}/40</span></div>
           <div class="box"><input data-input="acDraftName" data-auto="${d.named ? '' : '1'}" value="${ui.esc(val)}" placeholder="${ui.esc(autoName(s, d.cat))}" autocomplete="off" aria-label="Name, optional" aria-describedby="draftHelp" aria-invalid="${bad}"></div>
           <span class="help" id="draftHelp" data-help ${bad ? 'role="alert"' : ''}>${help}</span>
+        </div>
+        <div class="field"><label>Category</label>
+          <div class="chips" role="radiogroup" aria-label="Category">${BG.CATS.map(c => `<button class="chip ${c.id === d.cat ? 'on' : ''}" role="radio" aria-checked="${c.id === d.cat}" data-set="draft.cat:${c.id}" style="padding:0 14px 0 6px">${A.cat(c.id, 28)}${c.name}</button>`).join('')}</div>
         </div>
         <div class="card stack g3">
           <div class="row between"><span class="t-micro">Duration</span><span class="t-cap">5 to 60 min</span></div>
@@ -274,7 +274,7 @@
     if (focusName) { focusName = false; if (i) i.focus({ preventScroll: true }); }
   };
   const createSpec = { purpose: 'Add your own offline activity on one screen. Pick a category and the name fills itself in; a custom name is optional. It earns under the same rule as curated ones, with no way to raise the reward (U12, BR-12).',
-    layout: 'Modal, daylight. Top bar: × and the 16 pt title "New activity". Category chips first (40 pt, 28 pt badges, 8 pt gaps, wrapping), then the Name field marked "(optional)" (52 pt box, mono counter, 12.5 pt help line), a duration card (dial plus 44 pt earn preview), a rule footnote. Save pinned. 20 pt gutters, 20 pt between fields.',
+    layout: 'Modal, daylight. Top bar: × and the 16 pt title "New activity". The Name field first, marked "(optional)" (52 pt box, mono counter, 12.5 pt help line), then the category options below it as suggestions (40 pt, 28 pt badges, 8 pt gaps, wrapping; C24 moved the name to the top), a duration card (dial plus 44 pt earn preview), a rule footnote. Save pinned. 20 pt gutters, 20 pt between fields.',
     components: ['Top bar', 'Chips (single choice)', 'Category badge', 'Text field with counter (optional)', 'Duration dial', 'Earn preview', 'Banner (error)', 'Primary button', 'Confirm dialog', 'Toast'],
     states: ['Default: category from the top goal, name pre-filled with the category name ("Creative & hobbies"), 30 min', 'Category changed before typing: the name follows the new category', 'Custom name typed: the name stays when the category changes', 'Name cleared: the help line says the category name will be used', 'Duplicate default: a number is added ("Creative & hobbies 2")', 'Errors on Save: over 40 characters, 20 activities already', 'Saved: Task detail for the new activity with a toast'],
     interactions: ['Choosing a category fills Spruce (200 ms) and, until the person types, swaps the pre-filled name. Tapping the pre-filled name selects it, so typing replaces it at once.', 'Save works with no typing at all. Errors appear on Save, not while typing; the field ring turns red, the help line explains, focus moves to the name.', 'Save replaces the editor with the new activity’s Task detail and toasts "Saved in Creative & hobbies" (340 ms spring). × asks "Discard this activity?" only if a custom name was typed.'],
