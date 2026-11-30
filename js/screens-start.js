@@ -41,20 +41,23 @@
       <span style="font-size:12px;opacity:.6">You can change this in Settings › Apple Account.</span></div>`);
   BG.actions.ageShare = () => { const s = BG.state; BG.closeSheet(true); s.ageShared = true; s.ageRange = '18+'; BG.toast('Age range shared: 18 or older'); BG.go('ON-05'); };
   BG.actions.ageDont = () => { BG.closeSheet(true); BG.state.ageManual = true; BG.refresh(); };
-  BG.actions.agePick = (el, d) => { const s = BG.state; s.ageRange = d.r; if (d.r !== '18+') s.ob.analytics = false; BG.go(d.r === 'u13' ? 'ON-04' : 'ON-05'); };
+  /* a tap chooses (check), Continue moves on (C31); nothing is pre-selected, so the person always picks their own range */
+  BG.actions.agePick = (el, d) => { const s = BG.state; s.ageChosen = d.r; s.ageRange = d.r; if (d.r !== '18+') s.ob.analytics = false; BG.haptic('selection'); BG.refresh(); };
+  BG.actions.ageNext = () => { const s = BG.state; if (!s.ageChosen) return; BG.go(s.ageChosen === 'u13' ? 'ON-04' : 'ON-05'); };
   S({ id: 'ON-03', name: 'Which age group?', group: 'Onboarding', wf: 'ON-03',
     spec: { purpose: 'Brainglow is for everyone. Ask one light question, an age range, so the right defaults apply: under 13 sets up with a parent; under 18 keeps buddies and usage stats off. No birthday, no form.',
-      layout: 'Progress 1 of 8. Title "Which age group are you in?" and one line, then three 60 pt choice rows. Nothing else: no illustration, no extra explanation rows, no pinned button.',
+      layout: 'Progress 1 of 12. Title "Which age group are you in?" and one line, three 60 pt choice rows with radio rings, and Continue pinned (disabled until a range is chosen). No illustration, no extra explanation rows.',
       components: ['Top bar with progress', 'List row (choice) ×3'],
       states: ['Default: three choices', 'Native, iOS 26+: if the Apple Account already shares an age range through Declared Age Range, this screen is skipped and the shared range is used. If iOS asks, Apple shows its own sheet; this screen is only the fallback', 'After a choice: Under 13 → Set up with a parent (ON-04); otherwise → Your data, plainly (ON-05)'],
-      interactions: ['Tapping a row chooses it and moves on straight away (push). No Continue button.', 'Brainglow keeps only the range on the phone; it never sees a birth date.'],
+      interactions: ['Tapping a row chooses it (check, selection haptic). Continue moves on: Under 13 → Set up with a parent, otherwise Your data. Nothing is pre-selected (C31).', 'Brainglow keeps only the range on the phone; it never sees a birth date.'],
       a11y: 'The three rows are a radio group labelled "Which age group are you in?". Progress exposes "step 1 of 8".',
-      responsive: 'Rows grow with Dynamic Type; nothing is pinned, so nothing can be hidden on short screens.' },
-    render: () => `${ui.topbar({ left: 'back', progress: [1, 12] })}
-      <div class="scroll stack g5" style="padding-top:110px">
+      responsive: 'Rows grow with Dynamic Type; the list scrolls above the pinned Continue on short screens.' },
+    render: (s) => `${ui.topbar({ left: 'back', progress: [1, 12] })}
+      <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="stack g2"><div class="t-title">Which age group are you in?</div><div class="t-cap">It sets safe defaults for you. No birthday needed.</div></div>
-        <div class="list" role="radiogroup" aria-label="Which age group are you in?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r } })).join('')}</div>
-      </div>` });
+        <div class="list" role="radiogroup" aria-label="Which age group are you in?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r, role: 'radio', 'aria-checked': String(s.ageChosen === r) }, trail: s.ageChosen === r ? `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff">${A.icon('check', 'sm')}</span>` : '<span style="width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong)"></span>' })).join('')}</div>
+      </div>
+      <div class="cta">${ui.btn('Continue', { act: 'ageNext', disabled: !s.ageChosen })}</div>` });
 
   /* ---------- ON-04 Set up with a parent (under 13) ---------- */
   BG.actions.parentAsk = () => BG.sysAlert({ title: 'Parent or Guardian Approval', text: 'A parent or guardian in your Family Sharing group needs to enter their Apple Account password to let “Brainglow” use Screen Time.', buttons: [['Not Now', 'closeAlert'], ['Continue', 'parentYes']],

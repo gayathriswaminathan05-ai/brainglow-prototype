@@ -9,8 +9,9 @@
   const ob = () => BG.state.ob;
   const head = (n, title, cap) => `${ui.topbar({ left: 'back', progress: [n, STEPS] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px"><div class="stack g2"><div class="t-title">${title}</div>${cap ? `<div class="t-cap">${cap}</div>` : ''}</div>`;
-  /* one-tap single choice: picks and moves on; multi choice: toggles a check */
-  const single = (key, opts, next) => `<div class="list" role="radiogroup">${opts.map(([v, l, sub]) => ui.row({ title: l, sub, act: 'obPick', data: { 'data-k': key, 'data-v': String(v), 'data-next': next, role: 'radio', 'aria-checked': String(ob()[key] === v) }, trail: ob()[key] === v ? check : undefined })).join('')}</div>`;
+  /* single choice: a tap selects (check), Continue moves on (C31: every question has a visible button); multi choice: toggles a check */
+  const single = (key, opts) => `<div class="list" role="radiogroup">${opts.map(([v, l, sub]) => ui.row({ title: l, sub, act: 'obPick', data: { 'data-k': key, 'data-v': String(v), role: 'radio', 'aria-checked': String(ob()[key] === v) }, trail: ob()[key] === v ? check : ring })).join('')}</div>`;
+  const next = (key, to) => `<div class="cta">${ui.btn('Continue', { go: to, disabled: ob()[key] == null })}</div>`;
   const multi = (key, opts) => `<div class="list">${opts.map(([v, l, sub]) => { const on = (ob()[key] || []).includes(v); return ui.row({ title: l, sub, act: 'obMulti', data: { 'data-k': key, 'data-v': v, role: 'checkbox', 'aria-checked': String(on) }, trail: on ? check : ring }); }).join('')}</div>`;
 
   const base0 = BG.base;
@@ -19,8 +20,7 @@
 
   BG.actions.obName = (el, v) => { ob().name = v.trim().slice(0, 30); };
   BG.actions.obPick = (el, d) => {
-    const raw = d.v, v = /^\d+$/.test(raw) ? Number(raw) : raw; ob()[d.k] = v; BG.haptic('selection');
-    if (d.next) setTimeout(() => BG.go(d.next), BG.state.reduceMotion ? 0 : 160); else BG.refresh();
+    const raw = d.v, v = /^\d+$/.test(raw) ? Number(raw) : raw; ob()[d.k] = v; BG.haptic('selection'); BG.refresh();
   };
   BG.actions.obMulti = (el, d) => { const a = ob()[d.k] || (ob()[d.k] = []); const i = a.indexOf(d.v); i >= 0 ? a.splice(i, 1) : a.push(d.v); BG.haptic('selection'); BG.refresh(); };
 
@@ -51,26 +51,26 @@
   /* ---------- ON-18 Your days ---------- */
   S({ id: 'ON-18', name: 'What fills your days?', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'Order the starter activities and pick sensible defaults (for example study sessions for students, short resets for parents). Optional, with "Rather not say".',
-      layout: 'Progress 5 of 12. Title and one line, six one-tap rows. Choosing one moves on.',
+      layout: 'Progress 5 of 12. Title and one line, choice rows with radio rings, Continue pinned (disabled until one is chosen).',
       components: ['Top bar with progress', 'List rows (single choice)'],
       states: ['Nothing chosen', 'Chosen: a check, then the next screen', '"Rather not say" is a full answer, not a skip'],
-      interactions: ['One tap chooses and moves on after 160 ms (selection haptic).'],
+      interactions: ['A tap chooses (check, selection haptic); Continue moves on (C31).'],
       a11y: 'A radio group: "What fills your days?". Each row is a radio button.', responsive: 'Rows grow with text size.' },
     render: () => `${head(5, 'What do you spend most days on?', 'So we can suggest activities that fit.')}
-        ${single('days', [['study', 'Studying'], ['work', 'Work'], ['care', 'Looking after family'], ['create', 'Making things'], ['free', 'My time is my own', 'Retired, between jobs or taking a break'], ['none', 'Rather not say']], 'ON-19')}
-      </div><div class="cta"></div>` });
+        ${single('days', [['study', 'Studying'], ['work', 'Work'], ['care', 'Looking after family'], ['create', 'Making things'], ['free', 'My time is my own', 'Retired, between jobs or taking a break'], ['none', 'Rather not say']])}
+      </div>${next('days', 'ON-19')}` });
 
   /* ---------- ON-19 Screen time, best guess ---------- */
   S({ id: 'ON-19', name: 'Your screen time, best guess', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'A self-reported starting point. iPhone keeps real Screen Time figures inside its own sealed views, so this guess is what Brainglow can compare against later (in the weekly Glow Story) and it makes the permission step personal.',
       layout: 'Progress 6 of 12. Title and "Best guess is fine", six one-tap rows including "I\'m not sure".',
       components: ['Top bar with progress', 'List rows (single choice)'],
-      states: ['Chosen: moves on', '"I\'m not sure": no comparison is ever shown'],
-      interactions: ['One tap chooses and moves on.', 'Never judged: no red, no "that\'s a lot".'],
+      states: ['Nothing chosen: Continue disabled', 'Chosen: Continue moves on', '"I\'m not sure": no comparison is ever shown'],
+      interactions: ['A tap chooses (check); Continue moves on (C31).', 'Never judged: no red, no "that\'s a lot".'],
       a11y: 'A radio group with full labels ("3 to 5 hours").', responsive: 'Rows grow with text size.' },
     render: () => `${head(6, 'About how many hours a day are you on your phone?', 'A rough guess is fine.')}
-        ${single('screenTime', Object.entries(ST).map(([k, [l]]) => [k, l]), 'ON-20')}
-      </div><div class="cta"></div>` });
+        ${single('screenTime', Object.entries(ST).map(([k, [l]]) => [k, l]))}
+      </div>${next('screenTime', 'ON-20')}` });
 
   /* ---------- ON-20 When does scrolling pull you in ---------- */
   S({ id: 'ON-20', name: 'When scrolling pulls you in', group: 'Onboarding', wf: 'new',
@@ -90,12 +90,12 @@
     spec: { purpose: 'A gentle daily goal in the person\'s own words. It becomes the plan on the next screen (how many bulbs a day it lights) and a quiet daily target. Never a limit, never a streak breaker.',
       layout: 'Progress 8 of 12. Title and one line, four one-tap rows (30 min, 1 hour, 2 hours, 3 hours), each with what it adds up to in a year.',
       components: ['Top bar with progress', 'List rows (single choice)'],
-      states: ['Default: 1 hour pre-selected', 'Chosen: moves on to your promise'],
-      interactions: ['One tap chooses and moves on.'],
+      states: ['Default: 1 hour pre-selected, so Continue is ready', 'Another choice: the check moves; Continue goes to your plan'],
+      interactions: ['A tap chooses (check); Continue moves on (C31).'],
       a11y: 'Rows read as "1 hour, a proper break, every day".', responsive: 'Rows grow with text size.' },
     render: () => `${head(8, 'How much time offline each day?', 'Your daily goal. Change it any time.')}
-        ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', 'A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Most of an evening, offline']], 'ON-22')}
-      </div><div class="cta"></div>` });
+        ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', 'A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Most of an evening, offline']])}
+      </div>${next('back', 'ON-22')}` });
 
   /* ---------- ON-22 Your plan ---------- */
   BG.actions.obPromise = () => {

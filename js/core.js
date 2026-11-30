@@ -90,7 +90,7 @@
     notif: { done: true, fade: true, unlock: true, status: 'unknown' },
     health: 'unknown',
     /* age range from Apple's Declared Age Range (or chosen): '18+', '13-17' or 'u13'. Under 18: no analytics, no account prompt, no buddies */
-    ageRange: '18+', ageShared: false, ageManual: false, parentOk: false,
+    ageRange: '18+', ageChosen: null, ageShared: false, ageManual: false, parentOk: false,
     /* wind-down (bedtime): times, days (Mon..Sun), which apps, Gentle or Firm, heads-up, Sleep Focus */
     wd: { on: false, active: false, start: '22:30', end: '6:30', days: [1, 1, 1, 1, 1, 1, 1], apps: 'paused', mode: 'gentle', heads: true, focus: false },
     /* accountability buddies (18+): what each shares is chosen by them; earned = glow earned offline today */
