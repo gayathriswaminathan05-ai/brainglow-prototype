@@ -163,7 +163,7 @@
         actions: [{ label: `Go to ${ui.esc(r.name)}`, kind: 'primary', go: 'AC-09', mode: 'modal' }, { label: 'Keep it running', closeSheet: true }] });
       return;
     }
-    if (!s.task) s.task = { id: t.id, planned: clamp(s.sel.dial || t.dur, 5, 60), elapsed: 0, paused: false, done: false, earnedShown: 0 };
+    if (!s.task) { s.task = { id: t.id, planned: clamp(s.sel.dial || t.dur, 5, 60), elapsed: 0, paused: false, done: false, earnedShown: 0 }; BG.haptic('soft'); }
     BG.go('AC-09', 'modal');
   };
   function taskDetail(s) {
@@ -287,7 +287,7 @@
   /* ================= AC-09 Activity timer ================= */
   const TIMER_IDS = ['AC-09', 'AC-10', 'AC-09-done', 'AC-11'];
   const timerScene = (s) => BG.task(s.task ? s.task.id : s.sel.task).scene;
-  BG.actions.acPause = () => { const k = BG.state.task; if (!k || k.done) return; k.paused = !k.paused; BG.refresh(); };
+  BG.actions.acPause = () => { const k = BG.state.task; if (!k || k.done) return; k.paused = !k.paused; BG.haptic('soft'); BG.refresh(); };
   BG.actions.acFinish = () => { const k = BG.state.task; if (k) k.paused = true; };
   const cancelDialog = (s) => {
     const k = s.task, got = k ? BG.earnFor(sessionMin(k), s).got : 0;
@@ -405,6 +405,8 @@
     if (e.got > 0) s.ledger.unshift({ t: `Today, ${at}`, what: t.name, d: e.got, kind: 'earn', sec: e.got < e.raw ? e.got * 60 : Math.floor(sec / 2), session: min, local: true, proof });
     s.lastCredit = { from, to: s.balance, got: e.got, raw: e.raw, min, id: t.id, reason: e.reason, todayBefore: s.todayEarned - e.got, at, proof };
     s.task = null;
+    /* inside the tap: success for glow added, a gentle warning when a daily limit trimmed it (AC-16) */
+    BG.haptic(e.got < e.raw ? 'warning' : 'success');
     setTimeout(() => { crediting = false; BG.go(e.got < e.raw ? 'AC-16' : 'AC-15', 'fade'); }, s.reduceMotion ? 0 : 480);
   };
   /* ---------- optional proof: steps (movement), a photo kept on this phone, or a one-line note. Never adds glow. ---------- */
@@ -531,6 +533,7 @@
     const num = el.querySelector('[data-credit-num]'), bal = el.querySelector('[data-to-num]');
     slot.innerHTML = ui.mind(c.from, size, { float: false }); num.firstChild.nodeValue = 0; bal.firstChild.nodeValue = c.from;
     const dt = clamp(1400 / c.got, 40, 140);
+    let taps = 0; /* one light tap per bulb, throttled to 120 ms and at most 12 per animation */
     setTimeout(() => {
       if (!alive(el)) return;
       BG.countTo(num, 0, c.got, c.got * dt); BG.countTo(bal, c.from, c.to, c.got * dt);
@@ -539,7 +542,8 @@
       const iv = setInterval(() => {
         if (!alive(el)) return clearInterval(iv);
         m += 1; slot.innerHTML = ui.mind(m, size, { float: false, bloom: m >= 90 && c.from < 90 });
-        if (m % 2 === 0) { const b = slot.querySelectorAll('.bulb')[clamp(m / 2 - 1, 0, 44)]; if (b) b.classList.add('bulb-pop'); }
+        if (m % 2 === 0) { const b = slot.querySelectorAll('.bulb')[clamp(m / 2 - 1, 0, 44)]; if (b) b.classList.add('bulb-pop'); if (taps < 12 && BG.haptic('light', { throttle: 120 })) taps += 1; }
+        if (m >= 90 && c.from < 90 && m === Math.max(90, c.from + 1)) BG.haptic('success'); /* the brain turns pink: one success, once */
         if (m >= c.to) { clearInterval(iv); setTimeout(() => { if (alive(el)) slot.innerHTML = ui.mind(c.to, size); }, c.to >= 90 && c.from < 90 ? 1300 : 900); }
       }, dt);
     }, 380);
@@ -664,7 +668,7 @@
       responsive: 'At large text values wrap under their keys; the sheet scrolls up to 88% height.' } });
 
   /* ================= UN-01 Choose an app ================= */
-  BG.actions.unPickApp = (el, d) => { BG.state.sel.app = d.app; };
+  BG.actions.unPickApp = (el, d) => { const s = BG.state; s.sel.app = d.app; if (s.spendCap - s.todaySpent < 5) BG.haptic('warning'); /* UN-02-cap: today's unlock limit reached */ };
   function chooseRender(s) {
     const spendLeft = Math.max(0, s.spendCap - s.todaySpent);
     const busy = !!s.unlock, off = s.blocking === 'off', low = s.balance < 5, locked = busy || off || low;
@@ -744,7 +748,7 @@
     const s = BG.state, w = s.sel.win, app = s.sel.app, spendLeft = s.spendCap - s.todaySpent;
     if (s.unlock) { BG.go('UN-06', 'modal'); return; }
     if (w > s.balance || w > spendLeft) { BG.toast('Your glow changed. Pick another time.'); BG.back(); return; }
-    el.disabled = true;
+    el.disabled = true; BG.haptic('medium');
     pendingUnlock = { app, win: w, from: s.balance, started: false, committed: false };
     BG.go('UN-04', 'modal');
   };

@@ -128,9 +128,10 @@
         <ol class="steps-n">${STEPS[and ? 'android' : tab].map(t => `<li>${t}</li>`).join('')}</ol>
         ${and ? ui.btn('Add to Home screen', { kind: 'secondary', icon: 'plus', act: 'widgetPin' }) : '<div class="banner banner-info" role="note">' + ic('info') + '<div>iPhone doesn’t let apps add widgets for you, so here’s how.</div></div>'}
       </div></div>
-      <div class="cta">${fromSettings ? ui.btn('Done', { back: true }) : ui.btn('Done, start my first activity', { act: 'widgetDone' })}</div>`;
+      <div class="cta">${fromSettings ? ui.btn('Done', { back: true }) : ui.btn('Continue', { act: 'widgetDone' })}</div>`;
     } });
-  BG.actions.widgetDone = () => BG.go('AC-01', 'tab');
+  /* end of onboarding: one optional Plus offer (ON-16), skipped under 13, then Home */
+  BG.actions.widgetDone = () => (BG.state.ageRange === 'u13' ? BG.go('HM-01', 'fade') : BG.go('ON-16', 'push'));
   BG.actions.widgetPin = () => BG.sysAlert({ title: 'Add widget', text: '', buttons: [['Add', 'widgetPinned']], android: { icon: 'phone', title: 'Add Brainglow widget to your Home screen?', text: 'Medium widget, 4 × 2. Shows your glow and a Start activity button.', buttons: [['Add', 'widgetPinned'], ['Cancel', 'closeAlert']] } });
   BG.actions.widgetPinned = () => { BG.closeSheet(true); BG.toast('Widget added to your Home screen'); };
   BG.actions.openWidgets = () => BG.go('ON-15', 'push', { from: 'settings' });

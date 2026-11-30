@@ -56,3 +56,34 @@
   };
   BG.actions.permAndroid2 = () => BG.androidSetting({ title: 'Display over other apps', label: 'Allow display over other apps', desc: 'Shows the pause screen when you open an app that is waiting for glow.', note: 'Step 2 of 2. You can turn these off any time in Settings.', next: 'permAllow', cancel: 'permDeny' });
 })();
+
+/* Haptics notes on the screens they affect (added after every screen is registered). The helper is BG.haptic in core.js;
+   the native mapping is in docs/launch/07_Haptics.md. Each note is appended once, even where variants share a spec. */
+(function () {
+  const NOTES = {
+    'IT-01': 'Haptics: a selection tick on Continue and on the page dots.',
+    'ON-06': 'Haptics: a selection tick on each goal chip.',
+    'AC-03': 'Haptics: soft impact when Start begins the timer.',
+    'AC-09': 'Haptics: soft impact on Pause and Resume; a success pattern when the time is up (AC-09-done).',
+    'AC-14': 'Haptics: success when "I did this" saves the glow; a gentle warning instead if a daily limit trimmed it (AC-16).',
+    'AC-15': 'Haptics: one light tap per bulb as it lights, at most one per 120 ms and 12 per animation. None with Reduce Motion, because the bulb sequence is off.',
+    'AC-15-full': 'Haptics: when the last bulb lights and the brain turns pink, one success (native: the Core Haptics "glow" pattern).',
+    'AC-16': 'Haptics: a gentle warning (arrives from the tap on "I did this"), never an error buzz.',
+    'UN-02': 'Haptics: a selection tick on each duration tile.',
+    'UN-02-cap': 'Haptics: a warning when the app is chosen and today’s unlock limit is already reached.',
+    'UN-03': 'Haptics: medium impact on "Unlock for N min".',
+    'HM-06': 'Haptics: medium impact when Override opens the app.',
+    'ST-07': 'Haptics switch (default on): turning it on plays one sample tick. Off silences every haptic in the app; iOS’s own System Haptics setting also applies.',
+    'ST-16': 'Haptics: success when the purchase is confirmed.',
+    'PV-04': 'Haptics: rigid impact the moment the 2-second hold completes.',
+    'BD-05': 'Haptics: success when a cheer is sent.',
+    'WD-03-firm': 'Haptics: none on the shield itself (iOS shields can’t vibrate). A warning plays when Brainglow opens from the shield’s notification.',
+  };
+  const done = new WeakSet();
+  Object.entries(NOTES).forEach(([id, note]) => {
+    const d = BG.screens[id]; if (!d || !d.spec) return;
+    const arr = d.spec.interactions;
+    if (Array.isArray(arr)) { if (done.has(arr) || arr.includes(note)) return; arr.push(note); done.add(arr); }
+    else if (typeof arr === 'string' && !arr.includes(note)) d.spec.interactions = arr + ' ' + note;
+  });
+})();

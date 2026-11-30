@@ -45,6 +45,29 @@
   ];
   BG.APPS_RESTRICTED = ['Instagram', 'YouTube', 'Reddit', 'X', 'Snapchat', 'Games'];
 
+  /* Brainglow Plus: every price and the trial length live here, so a pricing change is one edit.
+     trialPlan 'yearly' means only the yearly plan has the free trial (monthly is charged straight away); 'both' gives it to both.
+     trialDays 0 means no free trial (the paywall then says "Subscribe"). Dates count from the demo day, 30 Nov 2026. */
+  BG.PLUS = { trialDays: 7, trialPlan: 'yearly', monthly: '₹199', yearly: '₹1,499', yearlyPerMonth: '₹125' };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const amount = (p) => Number(String(p).replace(/[^0-9.]/g, '')) || 0;
+  const dayAt = (n, year) => { const d = new Date(2026, 10, 30 + n); return `${d.getDate()} ${MON[d.getMonth()]}${year === false ? '' : ' ' + d.getFullYear()}`; };
+  BG.plus = {
+    /* is there a free trial at all (no argument), or on this plan (true = yearly, false = monthly)? */
+    hasTrial: (yr) => BG.PLUS.trialDays > 0 && (yr === undefined || yr || BG.PLUS.trialPlan !== 'yearly'),
+    today: (year) => dayAt(0, year),
+    days: () => `${BG.PLUS.trialDays} day${BG.PLUS.trialDays === 1 ? '' : 's'}`,
+    save: () => Math.max(0, Math.round((1 - amount(BG.PLUS.yearly) / (amount(BG.PLUS.monthly) * 12)) * 100)),
+    price: (yr) => (yr ? BG.PLUS.yearly : BG.PLUS.monthly),
+    per: (yr) => (yr ? 'year' : 'month'),
+    end: (year) => dayAt(BG.PLUS.trialDays, year),
+    /* the reminder: 2 days before a trial of a week or more, 1 day before a shorter one */
+    before: () => (BG.PLUS.trialDays >= 7 ? 2 : 1),
+    remind: (year) => dayAt(Math.max(0, BG.PLUS.trialDays - (BG.PLUS.trialDays >= 7 ? 2 : 1)), year),
+    /* the next charge after the first one: a trial delays the first charge */
+    renew: (yr) => dayAt((BG.plus.hasTrial(yr) ? BG.PLUS.trialDays : 0) + (yr ? 365 : 30)),
+  };
+
   /* ---------------- state ---------------- */
   BG.base = () => ({
     goals: ['focus', 'calm'], blocking: 'on', plan: 'free',
@@ -66,6 +89,18 @@
     streak: { days: 9, last: 0, best: 14, restLeft: 1, show: true, week: ['done', 'done', 'rest', 'done', 'done', 'done', 'today'] },
     notif: { done: true, fade: true, unlock: true, status: 'unknown' },
     health: 'unknown',
+    /* age range from Apple's Declared Age Range (or chosen): '18+', '13-17' or 'u13'. Under 18: no analytics, no account prompt, no buddies */
+    ageRange: '18+', ageShared: false, ageManual: false, parentOk: false,
+    /* wind-down (bedtime): times, days (Mon..Sun), which apps, Gentle or Firm, heads-up, Sleep Focus */
+    wd: { on: false, active: false, start: '22:30', end: '6:30', days: [1, 1, 1, 1, 1, 1, 1], apps: 'paused', mode: 'gentle', heads: true, focus: false },
+    /* accountability buddies (18+): what each shares is chosen by them; earned = glow earned offline today */
+    buddies: [
+      { id: 'maya', name: 'Maya', earned: 24, streak: 12, week: ['done', 'done', 'done', 'rest', 'done', 'done', 'today'] },
+      { id: 'arjun', name: 'Arjun', earned: 10, streak: 4, week: ['missed', 'rest', 'done', 'done', 'done', 'done', 'future'] },
+    ],
+    /* buddies only ever see activity-based data, never anything derived from Screen Time (Apple DPLA 3.3.3(P)) */
+    share: { streak: true, glow: true, together: true, paused: false },
+    priv: { appLock: false, crash: true, icloud: true },
   });
   BG.state = BG.base();
   BG.allTasks = () => BG.TASKS.concat(BG.state.custom);
@@ -92,7 +127,7 @@
   ui.esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   ui.attrs = (o) => Object.entries(o || {}).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => v === true ? k : `${k}="${ui.esc(v)}"`).join(' ');
   ui.btn = (label, o = {}) => {
-    const a = { 'data-go': o.go, 'data-mode': o.mode, 'data-act': o.act, 'data-sheet': o.sheet, 'data-set': o.set, 'data-back': o.back, 'data-close-sheet': o.closeSheet, disabled: o.disabled, 'aria-label': o.aria, id: o.id };
+    const a = { 'data-go': o.go, 'data-mode': o.mode, 'data-act': o.act, 'data-sheet': o.sheet, 'data-set': o.set, 'data-back': o.back, 'data-close-sheet': o.closeSheet, 'data-haptic': o.haptic, disabled: o.disabled, 'aria-label': o.aria, id: o.id };
     Object.assign(a, o.data || {});
     return `<button class="btn btn-${o.kind || 'primary'} ${o.sm ? 'sm' : ''} ${o.cls || ''}" ${ui.attrs(a)}>${o.icon ? A.icon(o.icon) : ''}<span>${label}</span></button>`;
   };
@@ -147,7 +182,9 @@
   };
   function ringMini(p) { const c = 2 * Math.PI * 13; return `<svg class="ringmini" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="3"/><circle cx="16" cy="16" r="13" fill="none" stroke="#F0A92B" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.min(1, p))).toFixed(1)}" transform="rotate(-90 16 16)" data-bind="taskRing"/></svg>`; }
   const fmt = BG.fmt = (sec) => { const m = Math.floor(sec / 60), ss = Math.floor(sec % 60); return `${m}:${String(ss).padStart(2, '0')}`; };
-  BG.fmtMin = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  /* '22:30' → '10:30 pm', '6:30' → '6:30 am' */
+  BG.t12 = (hm) => { const [h, m] = String(hm).split(':').map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+  BG.fmtMin = (sec) =>`${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   ui.ring = (p, inner, size) => { size = size || 248; const r = size / 2 - 12, c = 2 * Math.PI * r; return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset="1" stop-color="#F0A92B"/></linearGradient></defs><circle class="rbg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="12"/><circle class="rfg" data-bind="ring" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="12" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.min(1, p))).toFixed(1)}"/></svg><div class="rc">${inner}</div></div>`; };
 
   /* shared actions used across modules */
@@ -286,10 +323,57 @@
     toastT = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 240); }, 3200);
   };
 
+  /* ---------------- haptics ----------------
+     BG.haptic(kind) mirrors iOS feedback types: selection, light, medium, heavy, soft, rigid, success, warning, error.
+     Android browsers: navigator.vibrate patterns. iPhone Safari (no Vibration API): iOS 18+ plays the system "switch"
+     tick when a hidden <input type="checkbox" switch> is toggled from a user tap, so every kind maps to one tick
+     (success and warning try a second tick). No-op when the device can't, when Haptics is off in ST-07
+     (state.haptics === false), or outside a user gesture. Never throws. The native app uses real generators (docs/launch/07_Haptics.md). */
+  const VIBE = { selection: 8, light: 10, soft: 12, medium: 18, rigid: 16, heavy: 28, success: [12, 60, 18], warning: [20, 80, 20], error: [30, 60, 30, 60, 30] };
+  const DOUBLE_TICK = { success: 1, warning: 1, error: 1 };
+  const lastHaptic = {};
+  let tick = null;
+  const iosLike = () => typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const switchTick = () => {
+    if (!tick) {
+      tick = document.createElement('label'); tick.setAttribute('aria-hidden', 'true'); tick.dataset.haptic = 'tick';
+      tick.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.setAttribute('switch', ''); inp.tabIndex = -1;
+      tick.appendChild(inp); document.body.appendChild(tick);
+    }
+    const prev = document.activeElement; tick.click();
+    if (document.activeElement && document.activeElement !== prev && tick.contains(document.activeElement) && prev && prev.focus) prev.focus({ preventScroll: true });
+  };
+  BG.haptic = (kind, o = {}) => {
+    try {
+      if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return false;
+      if (BG.state.haptics === false) return false;
+      const k = VIBE[kind] !== undefined ? kind : 'light', now = Date.now();
+      if (o.throttle && lastHaptic[k] && now - lastHaptic[k] < o.throttle) return false;
+      const ua = navigator.userActivation;
+      if (typeof navigator.vibrate === 'function') {
+        if (ua && !ua.hasBeenActive) return false;
+        lastHaptic[k] = now; return navigator.vibrate(VIBE[k]) !== false;
+      }
+      if (iosLike()) {
+        if (ua && !ua.isActive) return false;
+        lastHaptic[k] = now; switchTick();
+        if (DOUBLE_TICK[k]) setTimeout(() => { try { if (!ua || ua.isActive) switchTick(); } catch (e) { /* ignore */ } }, 90);
+        return true;
+      }
+    } catch (e) { /* haptics are a nicety; never break a tap */ }
+    return false;
+  };
+  /* the controls whose choice should tick: switches, tabs, radio chips and segmented buttons */
+  const SELECTION_SEL = '.toggle,[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[aria-pressed],.seg button,.chip,.win';
+
   /* ---------------- events ---------------- */
   function onClick(e) {
     const el = e.target.closest('[data-go],[data-back],[data-sheet],[data-close-sheet],[data-act],[data-set]');
     if (!el || !root.contains(el) || el.disabled) return;
+    /* haptics fire first, inside the tap, so iPhone Safari allows them: data-haptic="kind", or a tick for selection controls */
+    const hk = el.dataset.haptic || (el.matches(SELECTION_SEL) ? 'selection' : '');
+    if (hk && hk !== 'none') BG.haptic(hk);
     if (el.dataset.set !== undefined) {
       const [k, v] = el.dataset.set.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (v !== '' && !isNaN(v) ? Number(v) : v);
       const path = k.split('.'); let o = BG.state; for (let i = 0; i < path.length - 1; i++) o = o[path[i]]; o[path[path.length - 1]] = val;
@@ -339,7 +423,7 @@
       changed = true;
       const earnedNow = Math.floor(s.task.elapsed / 120);
       if (earnedNow > (s.task.earnedShown || 0)) { s.task.earnedShown = earnedNow; BG.emit('firefly', earnedNow); }
-      if (s.task.elapsed >= s.task.planned * 60 && !s.task.done) { s.task.done = true; s.task.paused = true; BG.emit('taskDone'); }
+      if (s.task.elapsed >= s.task.planned * 60 && !s.task.done) { s.task.done = true; s.task.paused = true; BG.haptic('success'); BG.emit('taskDone'); }
     }
     if (s.unlock) {
       s.unlock.remaining = Math.max(0, s.unlock.remaining - 60); changed = true;

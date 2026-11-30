@@ -104,12 +104,12 @@
           <div class="lock-cta" style="background:color-mix(in srgb,var(--surface) 52%,transparent)"><div class="stack g2 center" style="align-items:center;padding:0 20px">
             <span class="tag" style="${PLUS_TAG};gap:4px">${ic('lock', 'sm')}Plus</span>
             <b style="font-weight:600">Monthly trends and your full baseline comparison</b>
-            ${ui.btn('Try Plus free for 7 days', { kind: 'secondary', sm: true, go: 'ST-15', mode: 'modal' })}
+            ${ui.btn(BG.plus.hasTrial() ? `Try Plus free for ${BG.plus.days()}` : 'See Brainglow Plus', { kind: 'secondary', sm: true, go: 'ST-15', mode: 'modal' })}
           </div></div>
         </div>`
       : `<div class="section-label">Plus insights</div>
         <div class="card stack g3"><div class="row between"><b style="font-weight:600">Monthly trends</b><span class="tag" style="${PLUS_TAG}">Plus</span></div>${trend(false)}<div class="t-cap">Offline time keeps growing: 9 h 10 m in September, 12 h 30 m in October, 15 h 20 m so far in November.</div></div>
-        <div class="list">${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Baseline comparison', sub: 'Day by day and app by app', ...wf('IN-01') })}${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Export insights', sub: 'CSV or PDF', ...wf('ST-15') })}</div>`;
+        <div class="list">${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Offline baseline', sub: 'Your offline time day by day, against your first week', ...wf('IN-01') })}${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Insight reports', sub: 'A monthly PDF of your offline progress', ...wf('ST-15') })}</div>`;
     return `
       <div class="row between" style="margin:-4px -8px"><button class="iconbtn" data-act="designedInSpec" aria-label="Previous week">${ic('back')}</button><b class="t-body" style="font-weight:600">23–29 Nov</b><button class="iconbtn" disabled aria-label="Next week" style="opacity:.3">${ic('chev')}</button></div>
       <div class="card stack g3" style="background:linear-gradient(160deg,var(--primary-soft),var(--surface) 72%);padding:20px">
@@ -217,8 +217,8 @@
     spec: { purpose: 'One place for blocking, goals, the brain and motion, notifications, Plus, privacy, account and help, with the blocking state always visible at the top (FR-06).',
       layout: 'Daylight, pushed from the Home avatar. Top bar with back and "Settings". Optional banner, then grouped lists at 20 pt gutters, 16 pt between groups: Blocking (status row with chip + 3 rows), Activities and goals, Brain and notifications, Brainglow Plus, Privacy and data, Account, Help and about, footer. Rows 60 pt with 36 pt tinted icon tiles.',
       components: ['Top bar', 'Banner (warn, info)', 'Section label', 'List row', 'Status chip', 'Tag', 'Bottom sheet (AU-01, ST-19)', 'Toast'],
-      states: ['Blocking on · 6 apps (default)', 'Paused: info banner with Resume now', 'Blocking stopped: warn banner with Turn back on', 'Override on', 'Guest: "Create an account" opens AU-01', 'Signed in: Account shows the provider', 'Plus free: "7 days free" · trial: "Trial until 6 Dec" and the ST-19 banner (shown for the whole trial in the prototype so it can be tried)'],
-      interactions: ['Rows press to the surface-2 tint (120 ms) and push their page (300 ms ease-out). Rows not designed in hi-fi show a toast.', 'The status row reads the live enforcement state each time Settings opens and goes to Pause or stop blocking.', 'Brainglow Plus opens as a modal; during a trial it opens the trial details sheet instead.'],
+      states: ['Blocking on · 6 apps (default)', 'Paused: info banner with Resume now', 'Blocking stopped: warn banner with Turn back on', 'Override on', 'Guest: "Create an account" opens AU-01', 'Under 18: no account prompt; Buddies say "For 18+ for now"', 'Signed in: Account shows the provider, plus "Delete account and data"', `Plus free: "${BG.plus.days()} free" · trial: "Trial until ${BG.plus.end(false)}" and the ST-19 banner (shown for the whole trial in the prototype so it can be tried)`, 'Wind-down on: its times; off: "Off"'],
+      interactions: ['Rows press to the surface-2 tint (120 ms) and push their page (300 ms ease-out). Rows not designed in hi-fi show a toast.', 'The status row reads the live enforcement state each time Settings opens and goes to Pause or stop blocking.', 'Brainglow Plus opens the paywall as a modal when free, and Manage Plus (ST-17) during a trial or subscription.', 'Wind-down opens WD-01; Buddies opens the list (BD-04) or the intro (BD-01); Privacy and data opens PV-01; Help and support opens HP-01.'],
       a11y: 'Status chip is words, never colour alone ("Blocking on · 6 apps"). Every row is a button whose label includes its current value. Section labels are headings.',
       responsive: 'Rows grow with text; values drop under titles at accessibility sizes. Grouped list scrolls under the top bar; footer stays at the end of the scroll.' },
     render: (s) => {
@@ -226,7 +226,8 @@
       const trial = s.plan !== 'free';
       const banner = s.blocking === 'off' ? ui.banner('warn', '<b>Blocking is off.</b> Your glow still counts. <button class="link" data-go="ST-08">Turn back on</button>')
         : s.blocking === 'paused' ? ui.banner('info', '<b>Blocking paused</b> until 9:00 am tomorrow. <button class="link" data-act="resumeBlocking">Resume now</button>', 'pause') : '';
-      const trialBanner = trial ? ui.banner('info', `Your Plus trial ends on 6 Dec. ${yearly(s) ? '₹1,499' : '₹199'} then. <button class="link" data-sheet="trialEnds">Details</button>`, 'bell') : '';
+      const trialBanner = s.plan === 'trial' ? ui.banner('info', `Your Plus trial ends on ${BG.plus.end(false)}. ${BG.PLUS.yearly} a year then. <button class="link" data-sheet="trialEnds">Details</button>`, 'bell') : '';
+      const kid = BG.isMinor && BG.isMinor(s), w = s.wd || {};
       return `${ui.topbar({ left: 'back', title: 'Settings' })}
       <div class="scroll" style="padding-top:110px"><div class="stack g4">
         ${banner}${trialBanner}
@@ -242,6 +243,11 @@
           ${ui.row({ lead: lead('heart'), leadBg: LEADBG, title: 'Goals', val: `${s.goals.length} chosen`, ...wf('ST-04') })}
           ${ui.row({ lead: lead('clock'), leadBg: LEADBG, title: 'Earn rules', sub: '2 min offline lights 1 min of glow', ...wf('ST-06') })}
         </div>
+        <div class="section-label">Sleep and friends</div>
+        <div class="list">
+          ${ui.row({ lead: lead('moon'), leadBg: LEADBG, title: 'Wind-down', sub: w.on ? `${BG.t12(w.start)} to ${BG.t12(w.end)} · ${w.mode === 'firm' ? 'Firm' : 'Gentle'}` : 'Let your apps rest at bedtime', val: w.on ? undefined : 'Off', go: 'WD-01' })}
+          ${kid ? ui.row({ lead: lead('users'), leadBg: LEADBG, title: 'Buddies', sub: 'For 18+ for now', go: 'BD-01' }) : ui.row({ lead: lead('users'), leadBg: LEADBG, title: 'Buddies', sub: s.buddies && s.buddies.length ? `${s.buddies.length} of 5 · ${s.share && s.share.paused ? 'sharing paused' : 'cheer each other on'}` : 'Invite a friend', go: s.buddies && s.buddies.length ? 'BD-04' : 'BD-01' })}
+        </div>
         <div class="section-label">Brain and notifications</div>
         <div class="list">
           ${ui.row({ lead: lead('sparkle'), leadBg: LEADBG, title: 'Your brain and motion', sub: `Animations ${s.reduceMotion ? 'off' : 'on'} · ${s.appearance === 'system' ? 'System' : s.theme === 'dark' ? 'Dark' : 'Light'} appearance`, go: 'ST-07' })}
@@ -251,22 +257,23 @@
         </div>
         <div class="section-label">Brainglow Plus</div>
         <div class="list">
-          ${ui.row(Object.assign({ lead: lead('star'), leadBg: LEADBG, title: 'Brainglow Plus', sub: trial ? 'Free trial · until 6 Dec' : 'Advanced insights and brain styles', val: trial ? `<span class="tag" style="${PLUS_TAG}">Trial</span>` : '7 days free' }, trial ? { sheet: 'trialEnds' } : { go: 'ST-15', mode: 'modal' }))}
+          ${trial ? ui.row({ lead: lead('star'), leadBg: LEADBG, title: 'Manage Plus', sub: s.plan === 'trial' ? `Free trial · until ${BG.plus.end(false)}` : `${yearly(s) ? 'Yearly' : 'Monthly'} · renews ${BG.plus.renew(yearly(s))}`, val: `<span class="tag" style="${PLUS_TAG}">${s.plan === 'trial' ? 'Trial' : 'Plus'}</span>`, go: 'ST-17' })
+            : ui.row({ lead: lead('star'), leadBg: LEADBG, title: 'Brainglow Plus', sub: 'Advanced insights and brain styles', val: BG.plus.hasTrial() ? `${BG.plus.days()} free` : undefined, go: 'ST-15', mode: 'modal' })}
         </div>
         <div class="section-label">Privacy and data</div>
         <div class="list">
-          ${ui.row({ lead: lead('eye'), leadBg: LEADBG, title: 'Privacy and consents', sub: 'Analytics off', ...wf('ST-09') })}
-          ${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Export your data', sub: 'Free, any time', ...wf('ST-10') })}
+          ${ui.row({ lead: lead('shield'), leadBg: LEADBG, title: 'Privacy and data', sub: `Usage stats ${s.ob.analytics && !kid ? 'on' : 'off'} · App lock ${s.priv && s.priv.appLock ? 'on' : 'off'}`, go: 'PV-01' })}
         </div>
         <div class="section-label">Account</div>
         <div class="list">
-          ${s.account ? ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'Account', sub: `Signed in with ${s.account}`, ...wf('ST-11') })
+          ${s.account ? ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'Account', sub: `Signed in with ${s.account}`, ...wf('ST-11') }) + `<button class="lrow" data-go="PV-04" data-mode="modal"><span class="lead" style="background:var(--error-bg);color:var(--error)">${ic('trash')}</span><span class="tx"><b style="color:var(--error)">Delete account and data</b></span><span class="trail">${ic('chev', 'sm')}</span></button>`
+            : kid ? ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'No account needed', sub: 'Your glow stays on this iPhone and in your iCloud backup' })
             : ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'Create an account', sub: 'Keep your glow if you change phones', sheet: 'keepGlow' })}
         </div>
         <div class="section-label">Help and about</div>
         <div class="list">
-          ${ui.row({ lead: lead('help'), leadBg: LEADBG, title: 'Help and support', ...wf('ST-14') })}
-          ${ui.row({ lead: lead('doc'), leadBg: LEADBG, title: 'About and legal', ...wf('ST-17') })}
+          ${ui.row({ lead: lead('help'), leadBg: LEADBG, title: 'Help and support', sub: 'Questions, contact, report a problem', go: 'HP-01' })}
+          ${ui.row({ lead: lead('doc'), leadBg: LEADBG, title: 'Terms and privacy', sheet: 'legalDoc', data: { 'data-p': 'privacy' } })}
         </div>
         <div class="t-cap center" style="padding:8px 0 4px">Brainglow 1.0 · Days run midnight to midnight, India time.</div>
       </div></div>`;
@@ -277,7 +284,7 @@
   BG.actions.stToggle = (el, d) => flip(el, () => {
     const s = BG.state, k = d.k; s[k] = !pref(s, k);
     if (k === 'followMotion' && s[k] && sysReduce()) { s.reduceMotion = true; BG.applyPrefs(); }
-    if (k === 'haptics' && s[k] && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(12);
+    if (k === 'haptics' && s[k]) BG.haptic('selection'); /* a sample tick when switched on */
     BG.refresh();
     if (k === 'sound' && s[k]) BG.toast('A soft chime plays when a bulb lights');
   });
@@ -303,7 +310,7 @@
         <div class="list plain">
           ${ui.row({ title: 'Animations', sub: locked ? "Off because your phone's Reduce Motion is on" : 'The brain floats and lit bulbs glow softly', trail: ui.toggle(anim, { act: 'stMotion', label: 'Animations', data: locked ? { disabled: true, style: 'opacity:.4' } : {} }) })}
           ${ui.row({ title: "Follow your phone's motion setting", sub: 'Uses Reduce Motion from your phone', trail: ui.toggle(pref(s, 'followMotion'), { act: 'stToggle', label: "Follow your phone's motion setting", data: { 'data-k': 'followMotion' } }) })}
-          ${ui.row({ title: 'Haptics', sub: 'A gentle tap when an activity finishes or an unlock starts', trail: ui.toggle(pref(s, 'haptics'), { act: 'stToggle', label: 'Haptics', data: { 'data-k': 'haptics' } }) })}
+          ${ui.row({ title: 'Haptics', sub: 'Gentle taps when bulbs light and breaks start', trail: ui.toggle(pref(s, 'haptics'), { act: 'stToggle', label: 'Haptics', data: { 'data-k': 'haptics' } }) })}
           ${ui.row({ title: 'Sounds', sub: 'A soft chime when a bulb lights. Off unless you turn it on', trail: ui.toggle(pref(s, 'sound'), { act: 'stToggle', label: 'Sounds', data: { 'data-k': 'sound' } }) })}
         </div>
         <div class="section-label">Appearance</div>
@@ -365,31 +372,35 @@
     el.disabled = true; el.innerHTML = `${faceId}<span>Confirming…</span>`;
     const fast = BG.state.reduceMotion;
     if (!fast && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 600, iterations: 1, easing: 'ease-in-out' });
-    setTimeout(() => { el.innerHTML = `${ic('check')}<span>Done</span>`; }, fast ? 200 : 700);
-    setTimeout(() => { BG.state.plan = 'trial'; BG.closeSheet(true); BG.go('ST-18', 'replace'); }, fast ? 400 : 1150);
+    setTimeout(() => { el.innerHTML = `${ic('check')}<span>Done</span>`; BG.haptic('success'); }, fast ? 200 : 700);
+    setTimeout(() => {
+      const s = BG.state, cur = BG.current(), fromOb = !!(cur && cur.id === 'ON-16');
+      s.plan = BG.plus.hasTrial(yearly(s)) ? 'trial' : 'plus'; BG.closeSheet(true);
+      BG.go('ST-18', fromOb ? 'fade' : 'replace', fromOb ? { from: 'onboarding' } : undefined);
+    }, fast ? 400 : 1150);
   };
   BG.sheet('plusStore', (s) => {
-    const yr = yearly(s);
+    const yr = yearly(s), tr = BG.plus.hasTrial(yr), P = BG.PLUS;
     const kv = (k, v) => `<span>${k}</span><b style="font-family:var(--sys);font-size:14px">${v}</b>`;
     return `<div class="stack g4" style="font-family:var(--sys)">
       <div class="row between"><span class="stack"><span class="t-micro">Simulated store sheet</span><b style="font-size:17px">App Store</b></span><button class="iconbtn filled" data-close-sheet aria-label="Cancel" style="width:32px;height:32px">${ic('close', 'sm')}</button></div>
       <div class="row g3">${brainTile(s.balance, 60)}<div class="stack"><b style="font-size:16px">Brainglow Plus</b><span class="t-cap">${yr ? 'Yearly' : 'Monthly'} subscription</span><span class="t-cap">Brainglow</span></div></div>
-      <div class="kv">${kv('Free trial', '7 days, from today')}${kv('Then', yr ? '₹1,499 per year' : '₹199 per month')}${kv('First charge', '6 Dec 2026')}${kv('Account', 'Your Apple Account')}</div>
-      <div class="t-cap">Cancel at least a day before 6 Dec in Settings and you won't be charged.</div>
+      <div class="kv">${tr ? kv('Free trial', `${BG.plus.days()}, from today`) + kv('Then', `${P.yearly} per year`) + kv('First charge', BG.plus.end()) : kv('Price', `${BG.plus.price(yr)} per ${BG.plus.per(yr)}`) + kv('First charge', `Today, ${BG.plus.today(false)}`) + kv('Renews', BG.plus.renew(yr))}${kv('Account', 'Your Apple Account')}</div>
+      <div class="t-cap">${tr ? `Cancel at least 24 hours before ${BG.plus.end(false)} in Settings and you won't be charged.` : `Renews every ${BG.plus.per(yr)} until you cancel, at least 24 hours before the renewal date.`}</div>
       <button class="btn" data-act="plusConfirm" style="background:#0A84FF;color:#fff;font-family:var(--sys)">${faceId}<span>Confirm with Face ID</span></button>
     </div>`;
   });
   S({ id: 'ST-15', name: 'Brainglow Plus', group: 'Settings', wf: 'ST-15', light: true,
-    spec: { purpose: 'Offer optional advanced insights and customisation with a 7-day free trial (FR-25). It never sells minutes or unlocks, never raises limits and never gets around blocking; the whole core loop stays free.',
-      layout: 'Full-screen modal. The Home sky for the time of day fills the top half with a glass close button, the brain (140 pt), a "Brainglow Plus" glass chip, headline and one line. A daylight body with 28 pt top corners rises over the sky and scrolls: What Plus adds (5 rows), Always free card, Choose a plan (two 72 pt plan cards, 12 pt apart, Yearly pre-selected with a Save 37% tag), Restore purchases, legal line. Trial line and the primary button are pinned at the bottom (34 pt above the home indicator).',
-      components: ['Glass icon button (close)', 'Scene (Home sky, time of day) with ambient light', 'Brainglow mind', 'Glass chip', 'List row', 'Card (flat)', 'Plan card (single choice)', 'Tag', 'Primary button', 'Text button', 'Bottom sheet (store)', 'Banner', 'Toast'],
-      states: ['Default: Yearly ₹1,499 (≈ ₹125/month, Save 37%) selected', 'Monthly ₹199 selected: trial line updates', 'Store purchase sheet (simulated, Confirm with Face ID)', 'Turning on Plus…: confirmed → ST-18', 'Pending purchase or mandate: "Plus turns on when the store confirms"', "Purchase failed: \"The purchase didn't go through. You weren't charged.\"", 'Not eligible for trial: price without the trial line', 'Already in a trial: banner and Manage in App Store'],
-      interactions: ['Opens as a modal (380 ms ease-out); the daylight body scrolls up over the sky, which fades under a dark strip at the top.', 'Plan cards: the radio fills (200 ms) and the 2.5 pt ring moves; the trial line updates in place.', 'Start opens the store sheet (380 ms spring). Confirm pulses for 600 ms, shows a check, then cross-fades to Free trial started. No timers, countdowns or "last chance" copy, ever.'],
-      a11y: 'Plans are a radio group; each reads price, period and saving. The trial line sits directly above the button so it is read before it. Close is the first focus target; the dark strip keeps the status bar legible.',
+    spec: { purpose: `Offer optional advanced insights and customisation (FR-25). The free trial (${BG.plus.days()}) is on the yearly plan only; monthly is charged straight away. Plus never sells minutes or unlocks, never raises limits and never gets around blocking; the whole core loop stays free. Meets App Store rule 3.1.2: plan names, lengths and prices, what happens when the trial ends, auto-renewal terms, Restore purchases, and Terms of Use and Privacy Policy links on the screen.`,
+      layout: `Full-screen modal. The Home sky for the time of day fills the top half with a glass close button, the brain (140 pt), a "Brainglow Plus" glass chip, headline and one line. A daylight body with 28 pt top corners rises over the sky and scrolls: What Plus adds (5 rows), Always free card, Choose a plan (two plan cards, 12 pt apart: Yearly pre-selected with a "Best value" tag and "Free for ${BG.plus.days()}, then ${BG.PLUS.yearly} a year"; Monthly "${BG.PLUS.monthly} a month"), Restore purchases, and the renewal terms with Terms of Use and Privacy Policy links. The trial line and the primary button are pinned at the bottom (34 pt above the home indicator).`,
+      components: ['Glass icon button (close)', 'Scene (Home sky, time of day) with ambient light', 'Brainglow mind', 'Glass chip', 'List row', 'Card (flat)', 'Plan card (single choice)', 'Tag', 'Primary button', 'Text button', 'Bottom sheet (store, legal)', 'Banner', 'Toast'],
+      states: [`Default: Yearly ${BG.PLUS.yearly} selected, "Free for ${BG.plus.days()}" (≈ ${BG.PLUS.yearlyPerMonth} a month); button "Start ${BG.PLUS.trialDays}-day free trial"`, `Monthly ${BG.PLUS.monthly} selected: no trial; button "Subscribe for ${BG.PLUS.monthly} a month"; terms say it is charged today`, 'Store purchase sheet (ST-16, simulated, Confirm with Face ID)', 'Turning on Plus…: confirmed → ST-18', 'Pending purchase or Ask to Buy: "Plus turns on when the store confirms"', "Purchase failed: \"The purchase didn't go through. You weren't charged.\"", 'Not eligible for the trial (used before): Yearly shows its price with no trial line', 'Already in a trial: banner and Manage in App Store'],
+      interactions: ['Opens as a modal (380 ms ease-out); the daylight body scrolls up over the sky, which fades under a dark strip at the top.', 'Plan cards: the radio fills (200 ms) and the 2.5 pt ring moves; the trial line, button and terms update in place.', 'The button opens the App Store sheet (380 ms spring). Confirm pulses for 600 ms, shows a check, then cross-fades to ST-18. No timers, countdowns, fake discounts or "last chance" copy, ever.', 'Terms of Use and Privacy Policy open short summaries with a link to the full pages.'],
+      a11y: 'Plans are a radio group; each reads price, period and whether it has a trial. The trial line sits directly above the button so it is read before it. Close is the first focus target; the dark strip keeps the status bar legible.',
       responsive: 'Benefit and plan rows grow with text; at accessibility sizes the brain hides and the trial line wraps above the button, which stays pinned. On small phones the sky shortens to 300 pt.' },
     render: (s) => {
-      const yr = yearly(s), trial = s.plan !== 'free';
-      const p = yr ? '₹1,499/year' : '₹199/month';
+      const yr = yearly(s), trial = s.plan !== 'free', tr = BG.plus.hasTrial(yr), P = BG.PLUS;
+      const p = `${BG.plus.price(yr)} a ${BG.plus.per(yr)}`;
       return `<div class="scene">${A.scene('deep')}</div>
       <div style="position:absolute;inset:0 0 auto;height:440px;overflow:hidden;z-index:1;pointer-events:none">${A.ambient(10, 7)}</div>
       <div aria-hidden="true" style="position:absolute;inset:0 0 auto;height:104px;z-index:3;pointer-events:none;background:linear-gradient(#0E1C2A 50%,rgba(14,28,42,0))"></div>
@@ -402,12 +413,12 @@
           <div class="t-body" style="color:rgba(255,255,255,.84)">Optional extras for people who like the detail. The whole core loop stays free.</div>
         </div>
         <div class="stack g4" style="margin:28px calc(-1 * var(--gutter)) 0;padding:24px var(--gutter) 200px;background:var(--bg);border-radius:var(--r-2xl) var(--r-2xl) 0 0;box-shadow:var(--e3)">
-          ${trial ? ui.banner('ok', '<b>Your Plus trial is on.</b> It ends on 6 Dec 2026.', 'check') : ''}
+          ${trial ? ui.banner('ok', s.plan === 'trial' ? `<b>Your Plus trial is on.</b> It ends on ${BG.plus.end()}.` : '<b>Plus is on.</b> Thank you.', 'check') : ''}
           <div class="section-label">What Plus adds</div>
           <div class="list">
-            ${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Baseline comparison', sub: 'Day by day and app by app, against your first 7 days' })}
+            ${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Offline baseline', sub: 'Your offline time day by day, against your first week' })}
             ${ui.row({ lead: lead('clock'), leadBg: LEADBG, title: 'Monthly trends', sub: 'How your offline time grows month to month' })}
-            ${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Export your insights', sub: 'As CSV or PDF' })}
+            ${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Insight reports', sub: 'A monthly PDF of your offline progress. Your raw data export stays free' })}
             ${ui.row({ lead: lead('sparkle'), leadBg: LEADBG, title: 'Brain styles', sub: 'New looks, same bulbs and rules' })}
             ${ui.row({ lead: lead('moon'), leadBg: LEADBG, title: 'Timer scenes', sub: 'More calm scenes behind your activity timer' })}
           </div>
@@ -418,48 +429,53 @@
           </div>
           <div class="section-label">Choose a plan</div>
           <div class="stack g3" role="radiogroup" aria-label="Choose a plan" style="padding-top:6px">
-            ${planCard(s, 'year', 'Yearly', '₹1,499', 'a year', '≈ ₹125/month, billed yearly', 'Save 37%')}
-            ${planCard(s, 'month', 'Monthly', '₹199', 'a month', 'Billed monthly', '')}
+            ${planCard(s, 'year', 'Yearly', P.yearly, 'a year', BG.plus.hasTrial(true) ? `Free for ${BG.plus.days()}, then ${P.yearly} a year · ≈ ${P.yearlyPerMonth} a month` : `≈ ${P.yearlyPerMonth} a month, billed yearly`, 'Best value')}
+            ${planCard(s, 'month', 'Monthly', P.monthly, 'a month', BG.plus.hasTrial(false) ? `Free for ${BG.plus.days()}, then ${P.monthly} a month` : `${P.monthly} a month, billed monthly`, '')}
           </div>
           <button class="btn btn-ghost" style="align-self:center" data-act="plusRestore">Restore purchases</button>
-          <div class="t-cap center" style="font-size:12px;line-height:17px">Payment goes through your Apple Account when the trial ends. Plus renews automatically unless you cancel at least 24 hours before the end of the period. Prices include taxes. <button class="link" style="text-decoration:underline;font-weight:600" data-act="designedInSpec">Terms</button> · <button class="link" style="text-decoration:underline;font-weight:600" data-act="designedInSpec">Privacy</button></div>
+          <div class="t-cap center" style="font-size:12px;line-height:17px">${tr ? 'Payment is charged to your Apple Account when the free trial ends.' : 'Payment is charged to your Apple Account when you confirm.'} Plus renews automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in Settings › Apple Account › Subscriptions. Prices include taxes. <button class="link" style="text-decoration:underline;font-weight:600" data-sheet="legalDoc" data-p="terms">Terms of Use</button> · <button class="link" style="text-decoration:underline;font-weight:600" data-sheet="legalDoc" data-p="privacy">Privacy Policy</button></div>
         </div>
       </div>
       <div class="cta" style="padding-top:28px;background:linear-gradient(transparent,var(--bg) 24px)">
-        <div class="t-cap center" style="margin-bottom:4px">${trial ? "You're on a free trial until 6 Dec 2026." : `7 days free, then ${p}. Cancel any time in the App Store. We'll remind you 2 days before it ends.`}</div>
-        ${trial ? ui.btn('Manage in App Store', { kind: 'secondary', act: 'plusManage' }) : ui.btn('Start 7-day free trial', { sheet: 'plusStore' })}
+        <div class="t-cap center" style="margin-bottom:4px">${trial ? (s.plan === 'trial' ? `You're on a free trial until ${BG.plus.end()}.` : "You're on Brainglow Plus.") : tr ? `Free for ${BG.plus.days()}, then ${p}. Cancel any time in the App Store. We'll remind you ${BG.plus.before() === 1 ? 'the day' : `${BG.plus.before()} days`} before it ends.` : `${p}, charged today. Cancel any time in the App Store.`}</div>
+        ${trial ? ui.btn('Manage in App Store', { kind: 'secondary', act: 'plusManage' }) : ui.btn(tr ? `Start ${P.trialDays}-day free trial` : `Subscribe for ${p}`, { sheet: 'plusStore' })}
       </div>`;
     } });
 
   /* ---------- ST-18 Free trial started ---------- */
   S({ id: 'ST-18', name: 'Free trial started', group: 'Settings', wf: 'ST-18', scene: 'deep', ambient: 22, light: true, demo: { plan: 'trial' },
     spec: { purpose: "Confirm the trial started, show what's unlocked and exactly when it ends, and make the reminder promise.",
-      layout: 'Home sky for the time of day. Glass close top right. Brain (140 pt) with a soft ring burst, a glass "Plus trial · 7 days" chip, headline, one honest line, then one glass card: what\'s unlocked, a hairline, the end date, the price after and the reminder. Light primary and a text button pinned at the bottom over a sky-coloured fade.',
+      layout: `Home sky for the time of day. Glass close top right. Brain (140 pt) with a soft ring burst, a glass "Plus trial · ${BG.plus.days()}" chip, headline, one honest line, then one glass card: what's unlocked, a hairline, the end date, the price after and the reminder. Light primary and a text button pinned at the bottom over a sky-coloured fade.`,
       components: ['Scene (Home sky, time of day) with ambient light', 'Glass icon button', 'Brainglow mind', 'Glass chip', 'Glass card', 'Check list', 'Light button', 'Text button'],
-      states: ['Yearly: "Then ₹1,499 a year unless you cancel"', 'Monthly: "Then ₹199 a month unless you cancel"', 'Notifications off: Turn on reminder asks once; if still off we email the reminder instead', 'Reduced motion: no ring burst, brain still'],
-      interactions: ['Three white rings expand from the brain (1.6 s each, 240 ms apart, ease-out) and fade; the bulbs do not change, because Plus never adds glow.', 'See your insights opens Insights with the Plus rows open. Choose a brain style pushes Your brain and motion. Close returns to where Plus was opened.'],
+      states: [`Yearly trial: "Then ${BG.PLUS.yearly} a year unless you cancel"`, `Monthly (no trial): "Plus is on", charged ${BG.PLUS.monthly} today, renews monthly`, 'From onboarding (ON-16): the primary button reads "Go to Home"', 'Notifications off: Turn on reminder asks once; if still off we email the reminder instead', 'Reduced motion: no ring burst, brain still'],
+      interactions: ['Three white rings expand from the brain (1.6 s each, 240 ms apart, ease-out) and fade; the bulbs do not change, because Plus never adds glow.', 'See your insights opens Insights with the Plus rows open. Choose a brain style pushes Your brain and motion. Close returns to where Plus was opened (Home after onboarding).'],
       a11y: 'Headline is the first focus after close. Dates and price are plain text, not inside an image. Rings are decorative and skipped with reduced motion.',
       responsive: 'Rows and dates stack at large text; the brain drops to 140 pt on small phones and the cards scroll under the pinned button.' },
-    render: (s) => {
-      const yr = yearly(s);
-      return `${ui.topbar({ clear: true, right: glassBtn(ic('close'), 'data-back aria-label="Close"') })}
+    render: (s, p) => {
+      const yr = yearly(s), isTrial = s.plan !== 'plus', ob = p && p.from === 'onboarding';
+      const close = ob ? 'data-go="HM-01" data-mode="fade" aria-label="Close"' : 'data-back aria-label="Close"';
+      const before = BG.plus.before();
+      return `${ui.topbar({ clear: true, right: glassBtn(ic('close'), close) })}
       <div class="scroll over on-scene with-cta" style="padding-top:84px;padding-bottom:170px"><div class="stack g4">
         <div data-burst style="position:relative;display:grid;place-items:center">${ui.mind(s.balance, 140)}</div>
         <div class="stack g2 center" style="align-items:center">
-          <span class="pill pill-glass"><span class="dot"></span>Plus trial · 7 days</span>
-          <div class="t-title">Your 7 free days have started</div>
+          <span class="pill pill-glass"><span class="dot"></span>${isTrial ? `Plus trial · ${BG.plus.days()}` : `Plus · ${yr ? 'Yearly' : 'Monthly'}`}</span>
+          <div class="t-title">${isTrial ? 'Your free trial has started' : 'Plus is on'}</div>
           <div class="t-body" style="color:rgba(255,255,255,.84)">Your glow is unchanged. Plus adds detail and new looks, never minutes.</div>
         </div>
         <div class="glasscard stack g3">
           <span class="t-micro">Unlocked</span>
-          ${['Baseline comparison', 'Monthly trends and export', 'Brain styles and timer scenes'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
+          ${['Offline baseline', 'Monthly trends and reports', 'Brain styles and timer scenes'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
           <div style="height:1px;background:rgba(255,255,255,.22);margin:2px 0"></div>
-          <div class="row between t-body"><span>Trial ends</span><b>6 Dec 2026</b></div>
-          <div class="row between t-body"><span>Then</span><b>${yr ? '₹1,499 a year' : '₹199 a month'}</b></div>
-          <div class="row g3" style="align-items:flex-start">${ic('bell', 'sm')}<span class="t-cap">We'll remind you on 4 Dec, 2 days before it ends. Cancel any time in the App Store.</span></div>
+          ${isTrial ? `<div class="row between t-body"><span>Trial ends</span><b>${BG.plus.end()}</b></div>
+          <div class="row between t-body"><span>Then</span><b>${BG.PLUS.yearly} a year</b></div>
+          <div class="row g3" style="align-items:flex-start">${ic('bell', 'sm')}<span class="t-cap">We'll remind you on ${BG.plus.remind(false)}, ${before === 1 ? 'the day' : `${before} days`} before it ends. Cancel any time in the App Store.</span></div>`
+          : `<div class="row between t-body"><span>Charged today</span><b>${BG.plus.price(yr)}</b></div>
+          <div class="row between t-body"><span>Renews</span><b>${BG.plus.renew(yr)}</b></div>
+          <div class="row g3" style="align-items:flex-start">${ic('info', 'sm')}<span class="t-cap">Cancel any time in Settings › Apple Account › Subscriptions.</span></div>`}
         </div>
       </div></div>
-      <div class="cta clear" style="background:linear-gradient(rgba(44,63,94,0),#2C3F5E 34%)">${ui.btn('See your insights', { kind: 'light', go: 'IN-01', mode: 'tab' })}<button class="btn btn-ghost" style="align-self:center;color:#fff" data-go="ST-07">Choose a brain style</button></div>`;
+      <div class="cta clear" style="background:linear-gradient(rgba(44,63,94,0),#2C3F5E 34%)">${ob ? ui.btn('Go to Home', { kind: 'light', go: 'HM-01', mode: 'fade' }) : ui.btn('See your insights', { kind: 'light', go: 'IN-01', mode: 'tab' })}<button class="btn btn-ghost" style="align-self:center;color:#fff" data-go="ST-07">Choose a brain style</button></div>`;
     },
     mount: (el) => {
       if (BG.state.reduceMotion) return;
@@ -475,21 +491,22 @@
   /* ---------- ST-19 Trial ends soon ---------- */
   BG.actions.trialKeep = () => { BG.closeSheet(); BG.toast('Plus stays on. Nothing changes.'); };
   BG.sheet('trialEnds', (s) => {
-    const yr = yearly(s);
+    /* the trial is on the yearly plan unless trialPlan says both */
+    const yr = BG.PLUS.trialPlan === 'yearly' || yearly(s), before = BG.plus.before();
     return `<div class="stack g4">
-      <div class="row g3"><span style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex:none">${ic('bell')}</span><div class="t-head">Your free trial ends in 2 days</div></div>
-      <div class="t-body">On 6 Dec 2026 the App Store charges ${yr ? '₹1,499 for a year' : '₹199 for a month'} of Plus.</div>
-      <div class="kv"><span>Trial ends</span><b>6 Dec 2026</b><span>Charge</span><b>${yr ? '₹1,499' : '₹199'}</b><span>Plan</span><b>${yr ? 'Yearly' : 'Monthly'}</b><span>Charged by</span><b>App Store</b></div>
+      <div class="row g3"><span style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex:none">${ic('bell')}</span><div class="t-head">Your free trial ends ${before === 1 ? 'tomorrow' : `in ${before} days`}</div></div>
+      <div class="t-body">On ${BG.plus.end()} the App Store charges ${BG.plus.price(yr)} for a ${BG.plus.per(yr)} of Plus.</div>
+      <div class="kv"><span>Trial ends</span><b>${BG.plus.end()}</b><span>Charge</span><b>${BG.plus.price(yr)}</b><span>Plan</span><b>${yr ? 'Yearly' : 'Monthly'}</b><span>Charged by</span><b>App Store</b></div>
       <div class="t-cap">If you cancel, Plus may end straight away. Your free features don't change.</div>
       <div class="stack g2">${ui.btn('Keep Plus', { kind: 'secondary', act: 'trialKeep' })}${ui.btn('Manage in App Store', { kind: 'secondary', act: 'plusManage', icon: 'ext' })}</div>
     </div>`;
   });
   S({ id: 'ST-19', name: 'Trial ends soon', group: 'Settings', wf: 'ST-19', kind: 'sheet', under: 'ST-01', sheet: 'trialEnds', demo: { plan: 'trial' }, render: (s) => BG.sheets.trialEnds(s),
-    spec: { purpose: 'Keep the reminder promise: 2 days before the trial ends, say the exact charge and date and make cancelling easy.',
+    spec: { purpose: `Keep the reminder promise: ${BG.plus.before() === 1 ? 'the day' : `${BG.plus.before()} days`} before the trial ends, say the exact charge and date and make cancelling easy.`,
       layout: 'Bottom sheet over Settings (which shows the trial banner): icon tile and headline, one sentence with date and charge, a key-value list, the cancellation note, two full-width buttons of equal weight, 8 pt apart.',
       components: ['Bottom sheet', 'Banner (Settings, Home, Insights)', 'Key-value list', 'Secondary button ×2', 'Toast'],
-      states: ['Yearly: ₹1,499 for a year', 'Monthly: ₹199 for a month', 'Store page fails to open: steps to cancel in the App Store', 'Status can\'t refresh: cached dates with "Last checked 09:12"', 'Already cancelled: not shown'],
-      interactions: ['Opens automatically once on 4 Dec at the first app open, never during an activity, an unlock or an override; the banner Details link opens it any time (380 ms spring).', 'Both buttons carry equal visual weight; no countdown or loss copy. Keep Plus closes with a toast; Manage opens the store\'s subscription page.'],
+      states: [`Yearly trial: ${BG.PLUS.yearly} for a year`, BG.PLUS.trialPlan === 'yearly' ? 'Monthly has no trial, so this sheet never shows for it' : `Monthly: ${BG.PLUS.monthly} for a month`, 'Store page fails to open: steps to cancel in the App Store', 'Status can\'t refresh: cached dates with "Last checked 09:12"', 'Already cancelled: not shown'],
+      interactions: [`Opens automatically once on ${BG.plus.remind(false)} at the first app open, never during an activity, an unlock or an override; the banner Details link opens it any time (380 ms spring).`, 'Both buttons carry equal visual weight; no countdown or loss copy. Keep Plus closes with a toast; Manage opens the store\'s subscription page.'],
       a11y: 'Sheet is a modal dialog; focus starts on the headline. Price and date are text in the sentence and the list, not only in the list.',
       responsive: 'Grows to full height at large text; buttons always stack. The banner wraps to two lines.' } });
 

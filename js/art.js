@@ -38,6 +38,16 @@
     doc: 'M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8zM14 2.5V8h5.5M8.5 13h7M8.5 17h5',
     phone: 'M7 2.5h10a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5zM11 18.5h2',
     wifioff: 'M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 5.2-2.6M16.7 10.6A10 10 0 0 1 19 12.6M1.5 9a15 15 0 0 1 4.4-2.8M12 20h.01',
+    users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20.5c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.6c1.9.9 3 2.9 3 5.9',
+    trash: 'M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8L18.5 7M9 7V4.5h6V7',
+    eyeoff: 'M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c5.5 0 9 5.5 10 7-.5.8-1.6 2.4-3.2 3.9M6.6 6.6C4.4 8 2.9 10.2 2 12c1 1.5 4.5 7 10 7 1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',
+    send: 'M21 3 10 14M21 3l-7 18-4-7-7-4z',
+    link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2',
+    faceid: 'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0',
+    mail: 'M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5zM3.5 6l8.5 7 8.5-7',
+    flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+    cloud: 'M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6-1A4.5 4.5 0 0 0 7 18.5z',
+    download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
   };
   function icon(name, cls) {
     return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[name] || P.info}"/></svg>`;
@@ -108,9 +118,11 @@
     const o = Object.assign({ plateau: 600, trail: false }, opts || {});
     const t = TOD, L = LIGHT[t], u = U(), p = o.plateau, H = L.hills;
     const warm = t === 'night' ? '' : `<ellipse cx="183" cy="${p - 50}" rx="340" ry="130" fill="${L.glow}" opacity="${t === 'day' ? .12 : .26}"/>`;
-    /* low left in the morning, high right by day, low right in the evening, high right at night: beside the brain, never behind text */
+    /* low left in the morning, high right by day, low right in the evening, high right at night: beside the brain, never behind text.
+       Placed so the rays stay at least ~26 pt clear of the biggest brain (Home, 300 pt), measured against the brain outline */
     /* kept below the top 120 pt so phone screens (which crop the sky's top edge) never put it behind the top buttons */
-    const sun = t === 'night' ? orb(t, L, u, 334, 228, 10) : t === 'day' ? orb(t, L, u, 334, 236, 12) : t === 'morning' ? orb(t, L, u, 48, 262, 12) : orb(t, L, u, 330, 296, 12);
+    /* onboarding uses the 'calm' scene: the same sky and hills with no sun or moon, so nothing competes with the words */
+    const sun = o.orb === false ? { defs: '', art: '' } : t === 'night' ? orb(t, L, u, 340, 232, 10) : t === 'day' ? orb(t, L, u, 342, 248, 12) : t === 'morning' ? orb(t, L, u, 30, 300, 12) : orb(t, L, u, 330, 296, 12);
     const trail = !o.trail ? '' : `<path d="M118 820C150 ${p + 150} 226 ${p + 76} 196 ${p + 10}L206 ${p + 10}C242 ${p + 78} 200 ${p + 156} 236 820Z" fill="${L.trail}" opacity=".5"/>`;
     return `<svg viewBox="0 0 366 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-tod="${t}">
       <defs>
@@ -177,7 +189,7 @@
     </svg>`;
   }
   /* Home is open sky over low hills; old scene names map onto the places so the catalogue keeps working */
-  const SCENES = { deep: () => scene({ plateau: 712 }), hills: () => scene(), path: () => scene({ plateau: 640, trail: true }), room, lake };
+  const SCENES = { deep: () => scene({ plateau: 712 }), calm: () => scene({ plateau: 712, orb: false }), hills: () => scene(), path: () => scene({ plateau: 640, trail: true }), room, lake };
   ['dusk', 'night', 'golden'].forEach(k => { SCENES[k] = SCENES.hills; });
   const sceneAt = (k, t) => { const keep = TOD; TOD = TODS.includes(t) ? t : keep; try { return (SCENES[k] || SCENES.hills)(); } finally { TOD = keep; } };
 

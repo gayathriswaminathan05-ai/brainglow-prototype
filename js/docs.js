@@ -51,8 +51,8 @@
       d: { Anatomy: 'Grabber, title, content, actions; 28 pt top radius; elevation 3.', Motion: 'Springs up 380 ms (overshoot 1.4); closes 240 ms ease-in; scrim fades 200 ms.', Behaviour: 'Swipe down, tap the scrim or × to close, unless the sheet confirms a loss.', Accessibility: 'Modal dialog; focus moves into the sheet and returns on close.' } },
     { name: 'Dialog and toast', demo: () => `<div class="dialog" style="position:relative;left:auto;right:auto;top:auto;transform:none"><div class="t-head">End your break early?</div><p>Ending early doesn’t refund glow.</p><div class="stack g2">${ui.btn('Keep going', { kind: 'secondary' })}${ui.btn('End now', { kind: 'danger' })}</div></div><div class="toast">Archived <button class="undo">Undo</button></div>`,
       d: { Dialog: 'Only for actions that lose something. Pops in 300 ms spring.', Toast: 'Short confirmations, 3.2 s, with Undo when reversible; rises 340 ms spring.', Accessibility: 'Dialog role alertdialog; toast role status.' } },
-    { name: 'Plan card', demo: () => `<button class="plan on"><span class="radio"></span><span class="grow stack"><b>Yearly · ₹1,499</b><span class="t-cap">About ₹125 a month</span></span><span class="tag tag-plus save">Save 37%</span></button><button class="plan"><span class="radio"></span><span class="grow stack"><b>Monthly · ₹199</b><span class="t-cap">Billed monthly</span></span></button>`,
-      d: { Usage: 'Brainglow Plus only. Yearly pre-selected. Prices are placeholders until D05.', States: 'Selected (2.5 pt ring, radio filled), unselected.', Rules: 'Plus never sells minutes, raises limits or bypasses blocking.' } },
+    { name: 'Plan card', demo: () => `<button class="plan on"><span class="radio"></span><span class="grow stack"><b>Yearly · ${BG.PLUS.yearly}</b><span class="t-cap">${BG.plus.hasTrial(true) ? `Free for ${BG.plus.days()}, then ${BG.PLUS.yearly} a year` : `About ${BG.PLUS.yearlyPerMonth} a month`}</span></span><span class="tag tag-plus save">Best value</span></button><button class="plan"><span class="radio"></span><span class="grow stack"><b>Monthly · ${BG.PLUS.monthly}</b><span class="t-cap">${BG.PLUS.monthly} a month, billed monthly</span></span></button>`,
+      d: { Usage: 'Brainglow Plus only. Yearly pre-selected. Prices and the trial come from BG.PLUS in core.js (one place to change them).', States: 'Selected (2.5 pt ring, radio filled), unselected.', Rules: 'Plus never sells minutes, raises limits or bypasses blocking.' } },
     { name: 'Live Activity', demo: () => `<div class="liveact" style="position:relative;left:auto;right:auto;bottom:auto"><div class="row g3">${A.app('Instagram', { sm: true })}<div class="grow stack"><b style="font-size:16px">Instagram is open</b><span style="opacity:.7;font-size:13px">Enjoy your break</span></div><b style="font-size:28px">7:42</b></div><div class="lp"><i style="width:77%"></i></div></div>`,
       d: { Usage: 'Lock screen and Dynamic Island countdowns for activities and unlocks.', Privacy: 'With "Hide activity names" on, shows "Your activity".', Accessibility: 'System-rendered; short copy.' } },
     { name: 'Category badge and app tile', demo: () => `<div class="row g2 wrap">${['focus', 'calm', 'move', 'rest', 'home', 'people', 'create', 'custom'].map(c => A.cat(c, 44)).join('')}</div><div class="row g2 wrap">${['Instagram', 'YouTube', 'Reddit', 'X'].map(a => A.app(a, { locked: true })).join('')}</div>`,
@@ -79,9 +79,9 @@
 
   /* ---------------- views & hash routing ---------------- */
   const VIEWS = ['prototype', 'screens', 'components', 'foundations', 'empty-mind', 'grey-brain'];
-  /* #phone (starts at Welcome) and #phone-home (starts at Home) show only the app, filling a real phone's screen */
+  /* #phone (starts at the splash) and #phone-home (starts at Home) show only the app, filling a real phone's screen */
   const PHONE = ['phone', 'phone-home'];
-  /* the shared tester link (built by tools/build-share.sh) sets window.BG_TESTER: only the app, always from Welcome */
+  /* the shared tester link (built by tools/build-share.sh) sets window.BG_TESTER: only the app, always from the splash */
   const TESTER = !!window.BG_TESTER;
   /* on a phone-sized screen (e.g. the Claude app), the Prototype tab itself opens full screen */
   const smallScreen = () => window.innerWidth < 600;
@@ -120,6 +120,7 @@
   }
   const SIMS = [
     ['Platform', 'platform', [['ios', 'iPhone'], ['android', 'Android']]],
+    ['Age range', 'ageRange', [['18+', '18+'], ['13-17', '13–17'], ['u13', 'Under 13']]],
     ['Time of day', 'tod', [['auto', 'Auto (clock)'], ['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']]],
     ['Appearance', 'theme', [['light', 'Light'], ['dark', 'Dark']]],
     ['Motion', 'reduceMotion', [[false, 'Full'], [true, 'Reduced']]],
@@ -134,7 +135,7 @@
   function renderSim() {
     const s = BG.state;
     $('#sim').innerHTML = SIMS.map(([label, key, opts]) => `<div class="sim"><span>${label}</span><div class="opts" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button class="${s[key] === v ? 'on' : ''}" data-k="${key}" data-v="${String(v)}" aria-pressed="${s[key] === v}">${l}</button>`).join('')}</div></div>`).join('')
-      + `<div class="sim"><span>Shortcuts</span><div class="opts"><button data-q="shield">Open a paused app</button><button data-q="lock">Lock screen</button><button data-q="onboard">Start onboarding</button><button data-q="reset">Reset demo</button></div></div>`;
+      + `<div class="sim"><span>Shortcuts</span><div class="opts"><button data-q="shield">Open a paused app</button><button data-q="lock">Lock screen</button><button data-q="splash">Start from splash</button><button data-q="onboard">Start onboarding</button><button data-q="wdshield">Wind-down shield</button><button data-q="reset">Reset demo</button></div></div>`;
   }
   function onSim(e) {
     const b = e.target.closest('button'); if (!b) return;
@@ -147,6 +148,8 @@
     const q = b.dataset.q;
     if (q === 'shield') BG.go('SY-01', 'fade');
     if (q === 'lock') BG.go(BG.state.task && BG.screens['SY-04'] ? 'SY-04' : 'SY-05', 'fade');
+    if (q === 'splash') { const tod = BG.state.tod; BG.state = BG.base(); BG.state.tod = tod; BG.applyPrefs(); BG.go('SP-01', 'fade'); }
+    if (q === 'wdshield') BG.go('WD-03', 'fade');
     if (q === 'onboard') { const tod = BG.state.tod; BG.state = BG.base(); BG.state.tod = tod; BG.applyPrefs(); BG.go('ON-02', 'fade'); }
     if (q === 'reset') { const tod = BG.state.tod; BG.state = BG.base(); BG.state.tod = tod; BG.applyPrefs(); BG.go('HM-01', 'fade'); renderSim(); }
   }
@@ -185,6 +188,7 @@
     const s = BG.state, tods = [['auto', 'Auto'], ['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']];
     $('#pmPanel').innerHTML = `
       <div class="pm-h">Prototype</div>
+      <button class="item" data-pm="splash">Start from the splash</button>
       <button class="item" data-pm="welcome">Start from Welcome</button>
       <button class="item" data-pm="home">Go to Home</button>
       <div class="pm-h">Time of day</div>
@@ -198,6 +202,7 @@
   function onMenu(e) {
     const t = e.target.closest('button, a'); if (!t) return;
     if (t.id === 'pmBtn') { const p = $('#pmPanel'); const open = p.hidden; if (open) renderMenu(); p.hidden = !open; t.setAttribute('aria-expanded', String(open)); return; }
+    if (t.dataset.pm === 'splash') { const tod = BG.state.tod, theme = BG.state.theme; BG.state = BG.base(); Object.assign(BG.state, { tod, theme }); BG.applyPrefs(); BG.go('SP-01', 'fade'); closeMenu(); }
     if (t.dataset.pm === 'welcome') { const tod = BG.state.tod, theme = BG.state.theme; BG.state = BG.base(); Object.assign(BG.state, { tod, theme }); BG.applyPrefs(); BG.go('ON-02', 'fade'); closeMenu(); }
     if (t.dataset.pm === 'home') { BG.go('HM-01', 'fade'); closeMenu(); }
     if (t.dataset.pmtod) { BG.state.tod = t.dataset.pmtod; BG.applyPrefs(); BG.refresh(); renderMenu(); }
@@ -225,7 +230,7 @@
   /* ---------------- foundations ---------------- */
   function renderFoundations() {
     const el = $('#found'); el.dataset.done = '1';
-    const icons = ['home', 'sparkle', 'jar', 'chart', 'gear', 'back', 'close', 'plus', 'minus', 'check', 'chev', 'lock', 'unlock', 'play', 'pause', 'info', 'warn', 'bell', 'moon', 'sun', 'shield', 'user', 'clock', 'pencil', 'archive', 'refresh', 'eye', 'star', 'export', 'heart', 'hand', 'help', 'doc', 'phone', 'wifioff'];
+    const icons = ['home', 'sparkle', 'jar', 'chart', 'gear', 'back', 'close', 'plus', 'minus', 'check', 'chev', 'lock', 'unlock', 'play', 'pause', 'info', 'warn', 'bell', 'moon', 'sun', 'shield', 'user', 'clock', 'pencil', 'archive', 'refresh', 'eye', 'star', 'export', 'heart', 'hand', 'help', 'doc', 'phone', 'wifioff', 'users', 'trash', 'eyeoff', 'send', 'link', 'faceid', 'mail', 'flag', 'cloud', 'download'];
     el.innerHTML = `
       <section class="stack g3"><h3>Colour</h3><p class="lede">The approved core five, extended with tints and semantic roles. Amber appears only where glow does. Dark mode uses Dusk as the background with lifted surfaces.</p>
         <div class="swatches">${COLORS.map(([n, h, u]) => `<div class="sw"><i style="background:${h}"></i><div><b>${n}</b><code>${h}</code><span>${u}</span></div></div>`).join('')}</div></section>
@@ -300,7 +305,7 @@
     fitDevice(); window.addEventListener('resize', () => { document.documentElement.classList.toggle('phone-mode', isPhone()); fitDevice(); });
     window.addEventListener('hashchange', showView); showView();
     if (TESTER) startTester();
-    BG.go(TESTER || location.hash === '#phone' ? 'ON-02' : 'HM-01', 'fade');
+    BG.go(TESTER || location.hash === '#phone' ? 'SP-01' : 'HM-01', 'fade');
   });
 
   /* ---------------- tester build ---------------- */
