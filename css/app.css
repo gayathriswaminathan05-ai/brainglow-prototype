@@ -699,3 +699,15 @@ button.lrow:active { background: var(--surface-2); }
 @keyframes tourOut { to { opacity: 0; } }
 .app.reduce-motion .tour, .app.reduce-motion .tour.out { animation: none; }
 .app.reduce-motion .tour-hole { transition: none; }
+
+/* Time wheel (C35): like the iPhone's time picker; columns snap to the highlighted middle row */
+.tpk { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; height: 220px; padding: 0 16px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.tpk::before { content: ""; position: absolute; left: 10px; right: 10px; top: 88px; height: 44px; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
+.tpk-col { position: relative; height: 220px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); }
+.tpk-col::-webkit-scrollbar { display: none; }
+.tpk-col:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); border-radius: 12px; }
+.tpk-list { padding: 88px 0; }
+.tpk-i { height: 44px; display: grid; place-items: center; scroll-snap-align: center; font-size: 22px; font-variant-numeric: tabular-nums; color: var(--text-3); cursor: pointer; transition: color 140ms, font-size 140ms; }
+.tpk-i.on { color: var(--text); font-weight: 600; font-size: 25px; }
+.static .tpk-list { transform: translateY(calc(var(--i) * -44px)); }

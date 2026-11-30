@@ -100,18 +100,45 @@
   /* ---------- ON-23 Bedtime (C32) ----------
      One bedtime for everyone. After it, Brainglow asks nothing: no activity suggestions on Home, no task reminders,
      no "wind down with an activity" nudges, until the wake time. Wind-down (apps resting) uses the same time if it is on. */
-  const BEDS = [['21:30', '9:30 pm'], ['22:00', '10:00 pm'], ['22:30', '10:30 pm'], ['23:00', '11:00 pm'], ['23:30', '11:30 pm'], ['0:00', 'Midnight'], ['1:00', '1:00 am or later']];
-  BG.actions.obBed = (el, d) => { const s = BG.state; s.wd = Object.assign({}, s.wd, { start: d.v }); s.ob.bedSet = true; BG.haptic('selection'); BG.refresh(); };
+  /* a scroll wheel like the iPhone's time picker: hour, minutes (5-minute steps) and am/pm, snapping to the middle row */
+  const ROW = 44, HRS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], MINS = Array.from({ length: 12 }, (_, i) => i * 5), APS = ['am', 'pm'];
+  const parseHM = (hm) => { const [h, m] = String(hm).split(':').map(Number); return { h12: h % 12, mi: Math.round((m || 0) / 5) % 12, ap: h >= 12 ? 1 : 0 }; };
+  const toHM = (h12, mi, ap) => `${(HRS[h12] % 12) + (ap ? 12 : 0)}:${String(MINS[mi]).padStart(2, '0')}`;
+  const col = (label, items, i, fmt) => `<div class="tpk-col" role="listbox" tabindex="0" aria-label="${label}" data-i="${i}" style="--i:${i}"><div class="tpk-list">${items.map((v, k) => `<div class="tpk-i${k === i ? ' on' : ''}" role="option" aria-selected="${k === i}">${fmt(v)}</div>`).join('')}</div></div>`;
   S({ id: 'ON-23', name: 'Bedtime', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'Set one bedtime for everyone. After it, Brainglow stops asking anything of the person (no activity suggestions, no task reminders, no wind-down activity nudges) until their wake time. Wind-down uses the same time if they turn it on.',
-      layout: 'Progress 9 of 13. Title "When do you usually go to bed?", one line, seven rows (9:30 pm to 1:00 am or later) with radio rings, Continue pinned. 10:30 pm is pre-selected.',
-      components: ['Top bar with progress', 'List rows (single choice)', 'Primary button'],
-      states: ['Default: 10:30 pm, so Continue is ready', 'Another time: the check moves', 'Changed later in Settings › Wind-down (Bedtime and Wakes)'],
-      interactions: ['A tap chooses (check, selection haptic); Continue goes to your plan. The wake time starts at 6:30 am and can be changed in Settings.'],
-      a11y: 'The rows are a radio group labelled "When do you usually go to bed?".', responsive: 'Rows scroll above the pinned Continue on short screens.' },
-    render: (s) => `${head(9, 'When do you usually go to bed?', 'After this time, Brainglow won\'t ask you to do anything.')}
-        <div class="list" role="radiogroup" aria-label="When do you usually go to bed?">${BEDS.map(([v, l]) => ui.row({ title: l, act: 'obBed', data: { 'data-v': v, role: 'radio', 'aria-checked': String(s.wd.start === v) }, trail: s.wd.start === v ? check : ring })).join('')}</div>
-      </div><div class="cta">${ui.btn('Continue', { go: 'ON-22' })}</div>` });
+      layout: 'Progress 9 of 13. Title "When do you usually go to bed?" and one line, then a time wheel like the iPhone\'s (hour, minutes in 5-minute steps, am/pm) in a rounded panel with the chosen row highlighted, a live line under it ("Nothing asked from 10:30 pm until 6:30 am"), and Continue pinned. Starts at 10:30 pm (C35: was a list of preset times).',
+      components: ['Top bar with progress', 'Time wheel (3 columns)', 'Primary button'],
+      states: ['Default: 10:30 pm', 'Any time in 5-minute steps', 'Changed later in Settings › Wind-down (Bedtime and Wakes)'],
+      interactions: ['Each column scrolls and snaps to the middle row; a light selection haptic marks each change. Tapping a value scrolls it to the middle. Arrow keys move one row. The line under the wheel updates as it settles. Continue goes to your plan.'],
+      a11y: 'Each column is a listbox (Hour, Minutes, AM or PM) with the chosen option marked; arrow keys change it. The line under the wheel is a polite live region.',
+      responsive: 'The wheel keeps five visible rows; the page scrolls above the pinned Continue on short screens.' },
+    render: (s) => { const t = parseHM(s.wd.start || '22:30'); return `${head(9, 'When do you usually go to bed?', 'After this time, Brainglow won\'t ask you to do anything.')}
+        <div class="tpk" role="group" aria-label="Bedtime">${col('Hour', HRS, t.h12, String)}${col('Minutes', MINS, t.mi, (m) => String(m).padStart(2, '0'))}${col('AM or PM', APS, t.ap, (a) => a.toUpperCase())}</div>
+        <div class="t-cap center" aria-live="polite" data-bedline>Nothing asked from <b>${BG.t12(s.wd.start || '22:30')}</b> until ${BG.t12(s.wd.end || '6:30')}.</div>
+      </div><div class="cta">${ui.btn('Continue', { go: 'ON-22', act: 'obBedDone' })}</div>`; },
+    mount: (el) => {
+      const s = BG.state, cols = Array.from(el.querySelectorAll('.tpk-col')); if (!cols.length) return;
+      cols.forEach(c => { c.scrollTop = Number(c.dataset.i) * ROW; });
+      const idx = (c) => Math.max(0, Math.min(c.querySelectorAll('.tpk-i').length - 1, Math.round(c.scrollTop / ROW)));
+      const line = el.querySelector('[data-bedline]');
+      let last = cols.map(idx).join(), t;
+      const settle = () => {
+        const v = cols.map(idx);
+        cols.forEach((c, k) => c.querySelectorAll('.tpk-i').forEach((it, n) => { it.classList.toggle('on', n === v[k]); it.setAttribute('aria-selected', String(n === v[k])); }));
+        const hm = toHM(v[0], v[1], v[2]); s.wd = Object.assign({}, s.wd, { start: hm }); s.ob.bedSet = true;
+        if (line) line.innerHTML = `Nothing asked from <b>${BG.t12(hm)}</b> until ${BG.t12(s.wd.end || '6:30')}.`;
+      };
+      cols.forEach(c => {
+        c.addEventListener('scroll', () => {
+          const now = cols.map(idx).join(); if (now !== last) { last = now; BG.haptic('selection', { throttle: 60 }); c.querySelectorAll('.tpk-i').forEach((it, n) => it.classList.toggle('on', n === idx(c))); }
+          clearTimeout(t); t = setTimeout(settle, 110);
+        }, { passive: true });
+        c.addEventListener('click', (e) => { const it = e.target.closest('.tpk-i'); if (!it) return; const n = Array.from(c.querySelectorAll('.tpk-i')).indexOf(it); c.scrollTo({ top: n * ROW, behavior: s.reduceMotion ? 'auto' : 'smooth' }); });
+        c.addEventListener('keydown', (e) => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); c.scrollTo({ top: (idx(c) + (e.key === 'ArrowDown' ? 1 : -1)) * ROW, behavior: s.reduceMotion ? 'auto' : 'smooth' }); });
+      });
+    } });
+  BG.actions.obBedDone = () => { BG.state.ob.bedSet = true; BG.haptic('selection'); };
 
   /* ---------- ON-22 Your plan ---------- */
   BG.actions.obPromise = () => {
