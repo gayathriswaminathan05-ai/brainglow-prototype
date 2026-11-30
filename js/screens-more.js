@@ -251,7 +251,7 @@
         <div class="section-label">Brain and notifications</div>
         <div class="list">
           ${ui.row({ lead: lead('sparkle'), leadBg: LEADBG, title: 'Your brain and motion', sub: `Animations ${s.reduceMotion ? 'off' : 'on'} · ${s.appearance === 'system' ? 'System' : s.theme === 'dark' ? 'Dark' : 'Light'} appearance`, go: 'ST-07' })}
-          ${ui.row({ lead: lead('bell'), leadBg: LEADBG, title: 'Notifications', sub: 'Quiet 22:00–07:00', ...wf('ST-05') })}
+          ${ui.row({ lead: lead('bell'), leadBg: LEADBG, title: 'Notifications', sub: `Quiet after ${BG.t12(s.wd.start)}`, ...wf('ST-05') })}
           ${ui.row({ lead: lead('star'), leadBg: LEADBG, title: 'Streak', sub: s.streak.show ? `${s.streak.days ? s.streak.days + '-day streak' : 'Resting'} · shown on Home` : 'Hidden from Home', go: 'SK-01' })}
           ${ui.row({ lead: lead('phone'), leadBg: LEADBG, title: 'Widgets', sub: 'Home Screen and Lock Screen', act: 'openWidgets' })}
         </div>

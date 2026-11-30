@@ -155,6 +155,9 @@
   const minus15 = (hm) => { const [h, m] = hm.split(':').map(Number); const t = (h * 60 + m - 15 + 1440) % 1440; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const daysLabel = (d) => { const n = d.filter(Boolean).length; return n === 7 ? 'Every night' : n === 5 && d.slice(0, 5).every(Boolean) ? 'Weeknights' : n === 0 ? 'No nights chosen' : `${n} nights a week`; };
   BG.wdActive = (s) => !!(s.wd && s.wd.on && (s.wd.active || BG.todOf(s.tod) === 'night'));
+  /* after bedtime (C32): for everyone, whether or not apps rest, Brainglow asks nothing until the wake time. The prototype
+     treats the night time of day (or wind-down being on now) as after bedtime; the app uses the person's own times. */
+  BG.quiet = (s) => !!(s.wd && (s.wd.active || BG.todOf(s.tod) === 'night'));
   /* Home: the wind-down pill replaces the status pill while wind-down is on */
   ui.wdPill = (s) => `<button class="pill pill-glass wd-pill" data-go="WD-01" aria-label="Wind-down on until ${t12(s.wd.end)}. Open wind-down">${ic('moon', 'sm')}Wind-down until ${t12(s.wd.end)}</button>`;
   /* Home: two small cards under Today (wind-down, buddies); buddies hidden under 18 */
@@ -198,10 +201,10 @@
       return `${ui.topbar({ left: 'back', title: 'Wind-down' })}
       <div class="scroll with-cta" style="padding-top:110px"><div class="stack g4">
         ${sky(`<div class="row g4" style="width:100%;padding:0 18px">${A.mind({ minutes: Math.min(s.balance, 30), size: 110, still: true })}<div class="stack g1" style="text-align:left"><span class="t-micro">${w.on ? 'On' : 'Not set up'}</span><b class="wd-win">${t12(w.start)}<br>to ${t12(w.end)}</b><span class="t-cap">${w.focus ? 'Follows your Sleep Focus' : daysLabel(w.days)}</span></div></div>`, 170, true)}
-        <div class="t-body" style="color:var(--text-2)">Your chosen apps rest at bedtime, so the evening winds down on its own.</div>
+        <div class="t-body" style="color:var(--text-2)">After your bedtime, Brainglow won't ask you to do anything until you wake. Turn on wind-down to let your chosen apps rest then too.</div>
         <div class="section-label">Schedule</div>
         <div class="card stack g4">
-          <div class="wd-time"><button data-sheet="wdTime" data-p="start" aria-label="Starts at ${t12(w.start)}" ${w.focus ? 'disabled' : ''}><small>Starts</small><b>${t12(w.start)}</b></button><button data-sheet="wdTime" data-p="end" aria-label="Wakes at ${t12(w.end)}" ${w.focus ? 'disabled' : ''}><small>Wakes</small><b>${t12(w.end)}</b></button></div>
+          <div class="wd-time"><button data-sheet="wdTime" data-p="start" aria-label="Bedtime ${t12(w.start)}" ${w.focus ? 'disabled' : ''}><small>Bedtime</small><b>${t12(w.start)}</b></button><button data-sheet="wdTime" data-p="end" aria-label="Wakes at ${t12(w.end)}" ${w.focus ? 'disabled' : ''}><small>Wakes</small><b>${t12(w.end)}</b></button></div>
           <div class="daychips" role="group" aria-label="Nights">${DAYS.map((d, i) => `<button class="${w.days[i] ? 'on' : ''}" aria-pressed="${!!w.days[i]}" aria-label="${DAYN[i]}, ${w.days[i] ? 'on' : 'off'}" data-act="wdDay" data-i="${i}">${d}</button>`).join('')}</div>
         </div>
         <div class="section-label">Which apps rest</div>
@@ -256,10 +259,10 @@
 
   S({ id: 'WD-03-pause', name: 'Wind-down, 10-second pause', group: 'Wind-down', wf: 'new', light: true,
     spec: { purpose: 'Gentle mode’s small speed bump: one slow breath before opening a resting app for 5 minutes. Enough to break autopilot, never a punishment.',
-      layout: 'Night sky. A soft amber breathing circle (180 pt) with the seconds left in the middle, the line "Breathe in… and out", then two buttons pinned: "Open Instagram for 5 minutes" (enabled at 0) and "Wind down instead".',
+      layout: 'Night sky. A soft amber breathing circle (180 pt) with the seconds left in the middle, the line "Breathe in… and out", then two buttons pinned: "Open Instagram for 5 minutes" (enabled at 0) and "Not now". No activity is suggested after bedtime (C32).',
       components: ['Night scene', 'Breathing circle', 'Countdown', 'Light button', 'Glass button', 'Toast'],
       states: ['Counting: 10 to 1, button disabled with "Ready in n s"', 'Ready: button enabled', 'Opened: toast "Instagram is open until 10:52 pm"; the shield returns after 5 minutes', 'Reduced motion: the circle is still; the number counts down'],
-      interactions: ['The circle grows for 4 s and shrinks for 6 s. Leaving the screen cancels the pause.', 'Brainglow cannot open other apps, so after the pause it lifts that app’s shield for 5 minutes and says so; the person goes back to the app themselves.', '"Wind down instead" opens the wind-down picker (WD-05).'],
+      interactions: ['The circle grows for 4 s and shrinks for 6 s. Leaving the screen cancels the pause.', 'Brainglow cannot open other apps, so after the pause it lifts that app’s shield for 5 minutes and says so; the person goes back to the app themselves.', '"Not now" closes and goes back to Home.'],
       a11y: 'The countdown is announced every few seconds, not every second. The disabled button explains why. Breathing guidance is text, not only motion.',
       responsive: 'The circle shrinks to 150 pt on short screens; buttons stay pinned.' },
     render: () => night(`${ui.topbar({ left: 'close', glass: true, clear: true })}
@@ -267,7 +270,7 @@
         <div class="breath ${BG.state.reduceMotion ? 'still' : ''}"><b data-pause>10</b></div>
         <div class="stack g2"><div class="t-title">Breathe in… and out</div><div class="t-body" style="color:rgba(255,255,255,.84)">Then, if you still want it, Instagram is yours for 5 minutes.</div></div>
       </div>
-      <div class="cta clear">${ui.btn('Ready in 10 s', { kind: 'light', act: 'wdOpen5', disabled: true, id: 'pauseGo' })}${ui.btn('Wind down instead', { kind: 'glass', go: 'WD-05' })}</div>`),
+      <div class="cta clear">${ui.btn('Ready in 10 s', { kind: 'light', act: 'wdOpen5', disabled: true, id: 'pauseGo' })}${ui.btn('Not now', { kind: 'glass', go: 'HM-01', mode: 'tab' })}</div>`),
     mount: (el) => {
       let n = 10; const b = el.querySelector('#pauseGo'), num = el.querySelector('[data-pause]');
       const t = setInterval(() => {
@@ -280,33 +283,15 @@
   BG.actions.wdOpen5 = () => { BG.go('HM-01', 'tab'); BG.toast('Instagram is open until 10:52 pm'); };
 
   S({ id: 'WD-04', name: 'Wind-down nudge', group: 'Wind-down', wf: 'new', light: true,
-    spec: { purpose: 'If someone keeps tapping through the night shield, offer a kinder alternative once, without counting out loud or scolding.',
+    spec: { purpose: 'If someone keeps tapping through the night shield, send one calm note, without counting out loud, scolding or suggesting a task (after bedtime Brainglow asks nothing, C32).',
       layout: 'Home Screen at night with a notification banner dropped in from the top. The app grid shows resting apps with the night lock.',
       components: ['Home Screen (system)', 'Notification banner', 'App icons (resting)'],
       states: ['Sent after the 2nd or 3rd tap on a night-shield button (Open for 5 minutes or Close) within 30 minutes during wind-down', 'At most once a night; never after the wake time', 'Notifications off: not sent; the shield still works'],
-      interactions: ['Tapping the banner opens the wind-down picker (WD-05). Swiping it away does nothing else.', 'iOS doesn’t tell apps when someone opens a shielded app, so the trigger is the shield button tap, counted on the phone by the shield action extension. Nothing about it is sent anywhere or shown to buddies.'],
-      a11y: 'Plain words, no numbers about attempts ("Can’t sleep?" rather than "3rd try").',
+      interactions: ['Tapping the banner opens Brainglow at Home. Swiping it away does nothing else.', 'iOS doesn’t tell apps when someone opens a shielded app, so the trigger is the shield button tap, counted on the phone by the shield action extension. Nothing about it is sent anywhere or shown to buddies.'],
+      a11y: 'Plain words, no numbers about attempts ("Still up?" rather than "3rd try").',
       responsive: 'System controlled.' },
     render: () => night(`<div class="ld-home" aria-hidden="true">${['Messages', 'Phone', 'Maps', 'Bank', 'Instagram', 'YouTube', 'Reddit', 'X'].map(n => `<span class="hs-app">${A.app(n, { locked: ['Instagram', 'YouTube', 'Reddit', 'X'].includes(n) })}<i>${n}</i></span>`).join('')}</div>
-      <div class="ld-banner">${note('Can’t sleep?', 'Try a 5-minute wind-down: breathe, read a few pages or stretch. It earns glow too.', 'now', 'data-go="WD-05" data-mode="modal"')}</div>`) });
-
-  const WDPICKS = [['breathe', 'Breathing', 5], ['reading', 'Read a few pages', 10], ['stretch', 'Gentle stretch', 10]];
-  BG.actions.wdPick = (el, d) => { BG.state.sel.task = d.id; BG.state.sel.dial = Number(d.dur); };
-  S({ id: 'WD-05', name: 'Wind down instead', group: 'Wind-down', wf: 'new', light: true,
-    spec: { purpose: 'A short, calm alternative to scrolling at night that still earns glow like any activity.',
-      layout: 'Night sky. Close top left. Title and one line, three glass cards (badge, name, minutes and what it earns, chevron), a caption, and "Not tonight" pinned.',
-      components: ['Night scene', 'Glass card (choice)', 'Category badge', 'Text button'],
-      states: ['Default: Breathing 5 min, Read 10 min, Gentle stretch 10 min', 'Daily earn limit reached: cards say "Still counts as offline time"', 'Opened from the nudge (WD-04) or the pause (WD-03 pause)'],
-      interactions: ['A card opens the activity with that time set (AC-03), ready to start. The timer and Live Activity work as usual, with the screen dimmed.', '"Not tonight" closes without any follow-up.'],
-      a11y: 'Cards are buttons reading name, minutes and glow. Night colours keep text at 7:1.',
-      responsive: 'Cards stack and grow with text; the caption hides first on small screens.' },
-    render: (s) => night(`${ui.topbar({ left: 'close', glass: true, clear: true })}
-      <div class="scroll stack g4" style="padding-top:${BG.short() ? 96 : 120}px;padding-bottom:150px">
-        <div class="stack g2"><div class="t-title">Wind down for a few minutes</div><div class="t-body" style="color:rgba(255,255,255,.84)">Something calm, away from the screen. It earns glow like any activity.</div></div>
-        <div class="stack g3">${WDPICKS.map(([id, name, dur]) => { const t = BG.task(id), e = BG.earnFor(dur, s); return `<button class="glasscard row g3 wd-pick" data-act="wdPick" data-id="${id}" data-dur="${dur}" data-go="AC-03">${A.cat(t.cat, 44)}<span class="grow stack" style="text-align:left"><b style="font-size:16px;font-weight:600">${name}</b><span class="t-cap">${dur} min · ${e.got ? `earns ${e.got} min` : 'still counts as offline time'}</span></span>${ic('chev')}</button>`; }).join('')}</div>
-        <div class="t-cap">Your phone can stay face down. The timer keeps going on the Lock Screen.</div>
-      </div>
-      <div class="cta clear"><button class="btn btn-ghost" style="align-self:center;color:#fff" data-go="HM-01" data-mode="tab">Not tonight</button></div>`) });
+      <div class="ld-banner">${note('Still up?', `Your apps rest until ${t12(BG.state.wd.end)}. Sleep well.`, 'now', 'data-go="HM-01" data-mode="tab"')}</div>`) });
 
   /* =====================================================================
      ACCOUNTABILITY BUDDIES (18+ in v1)

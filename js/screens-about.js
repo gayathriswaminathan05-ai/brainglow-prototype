@@ -1,9 +1,9 @@
 /* "About you" onboarding questions (C20), after studying Opal's onboarding: a few honest inputs that Brainglow really uses,
    asked before the permission step so the set-up feels personal. Every answer stays on the phone; every question can be skipped.
-   Flow: ON-05 Your data → ON-17 Name → ON-06 Goals → ON-18 Your days → ON-19 Screen time → ON-20 When → ON-21 Time back → ON-22 Your plan → ON-07. */
+   Flow: ON-05 Your data → ON-17 Name → ON-06 Goals → ON-18 Your days → ON-19 Screen time → ON-20 When → ON-21 Time back → ON-23 Bedtime → ON-22 Your plan → ON-07. */
 (function () {
   const A = ART, ui = BG.ui, S = BG.screen;
-  const STEPS = 12;
+  const STEPS = 13;
   const check = `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff">${A.icon('check', 'sm')}</span>`;
   const ring = '<span style="width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong)"></span>';
   const ob = () => BG.state.ob;
@@ -37,7 +37,7 @@
   /* ---------- ON-17 Name ---------- */
   S({ id: 'ON-17', name: 'Your first name', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'A first name makes Brainglow feel like yours: it is used in a few kind lines (your promise, the permission step, your weekly Glow Story) and as your default buddy name. Optional; it never leaves the phone.',
-      layout: 'Progress 3 of 12. Title and one line, one text field, Continue and Skip pinned.',
+      layout: 'Progress 3 of 13. Title and one line, one text field, Continue and Skip pinned.',
       components: ['Top bar with progress', 'Text field', 'Primary button', 'Text button'],
       states: ['Empty: Continue still works (skips the name)', 'Typed: used from the next screen on', 'Up to 30 characters'],
       interactions: ['The keyboard opens with the field focused. Return or Continue moves on. Skip moves on without a name.'],
@@ -51,7 +51,7 @@
   /* ---------- ON-18 Your days ---------- */
   S({ id: 'ON-18', name: 'What fills your days?', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'Order the starter activities and pick sensible defaults (for example study sessions for students, short resets for parents). Optional, with "Rather not say".',
-      layout: 'Progress 5 of 12. Title and one line, choice rows with radio rings, Continue pinned (disabled until one is chosen).',
+      layout: 'Progress 5 of 13. Title and one line, choice rows with radio rings, Continue pinned (disabled until one is chosen).',
       components: ['Top bar with progress', 'List rows (single choice)'],
       states: ['Nothing chosen', 'Chosen: a check, then the next screen', '"Rather not say" is a full answer, not a skip'],
       interactions: ['A tap chooses (check, selection haptic); Continue moves on (C31).'],
@@ -63,7 +63,7 @@
   /* ---------- ON-19 Screen time, best guess ---------- */
   S({ id: 'ON-19', name: 'Your screen time, best guess', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'A self-reported starting point. iPhone keeps real Screen Time figures inside its own sealed views, so this guess is what Brainglow can compare against later (in the weekly Glow Story) and it makes the permission step personal.',
-      layout: 'Progress 6 of 12. Title and "Best guess is fine", six one-tap rows including "I\'m not sure".',
+      layout: 'Progress 6 of 13. Title and "Best guess is fine", six one-tap rows including "I\'m not sure".',
       components: ['Top bar with progress', 'List rows (single choice)'],
       states: ['Nothing chosen: Continue disabled', 'Chosen: Continue moves on', '"I\'m not sure": no comparison is ever shown'],
       interactions: ['A tap chooses (check); Continue moves on (C31).', 'Never judged: no red, no "that\'s a lot".'],
@@ -75,7 +75,7 @@
   /* ---------- ON-20 When does scrolling pull you in ---------- */
   S({ id: 'ON-20', name: 'When scrolling pulls you in', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'Learn the hard moments so Brainglow can help at the right time: late at night turns wind-down on (10:30 pm to 6:30 am, changeable); the rest time reminders and the shield\'s ideas.',
-      layout: 'Progress 7 of 12. Title and one line, four rows with checks (pick any), Continue pinned.',
+      layout: 'Progress 7 of 13. Title and one line, four rows with checks (pick any), Continue pinned.',
       components: ['Top bar with progress', 'List rows (multi-select)', 'Primary button'],
       states: ['None chosen: Continue says "Not sure, skip"', 'Late at night chosen: the promise screen shows "Wind-down from 10:30 pm"'],
       interactions: ['Tap rows to toggle. Continue moves on.'],
@@ -88,14 +88,30 @@
   /* ---------- ON-21 Time back each day ---------- */
   S({ id: 'ON-21', name: 'Time you want back', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'A gentle daily goal in the person\'s own words. It becomes the plan on the next screen (how many bulbs a day it lights) and a quiet daily target. Never a limit, never a streak breaker.',
-      layout: 'Progress 8 of 12. Title and one line, four one-tap rows (30 min, 1 hour, 2 hours, 3 hours), each with what it adds up to in a year.',
+      layout: 'Progress 8 of 13. Title and one line, four rows (30 min, 1 hour, 2 hours, 3 hours), each with what it adds up to in a year.',
       components: ['Top bar with progress', 'List rows (single choice)'],
       states: ['Default: 1 hour pre-selected, so Continue is ready', 'Another choice: the check moves; Continue goes to your plan'],
       interactions: ['A tap chooses (check); Continue moves on (C31).'],
       a11y: 'Rows read as "1 hour, a proper break, every day".', responsive: 'Rows grow with text size.' },
     render: () => `${head(8, 'How much time offline each day?', 'Your daily goal. Change it any time.')}
         ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', 'A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Most of an evening, offline']])}
-      </div>${next('back', 'ON-22')}` });
+      </div>${next('back', 'ON-23')}` });
+
+  /* ---------- ON-23 Bedtime (C32) ----------
+     One bedtime for everyone. After it, Brainglow asks nothing: no activity suggestions on Home, no task reminders,
+     no "wind down with an activity" nudges, until the wake time. Wind-down (apps resting) uses the same time if it is on. */
+  const BEDS = [['21:30', '9:30 pm'], ['22:00', '10:00 pm'], ['22:30', '10:30 pm'], ['23:00', '11:00 pm'], ['23:30', '11:30 pm'], ['0:00', 'Midnight'], ['1:00', '1:00 am or later']];
+  BG.actions.obBed = (el, d) => { const s = BG.state; s.wd = Object.assign({}, s.wd, { start: d.v }); s.ob.bedSet = true; BG.haptic('selection'); BG.refresh(); };
+  S({ id: 'ON-23', name: 'Bedtime', group: 'Onboarding', wf: 'new',
+    spec: { purpose: 'Set one bedtime for everyone. After it, Brainglow stops asking anything of the person (no activity suggestions, no task reminders, no wind-down activity nudges) until their wake time. Wind-down uses the same time if they turn it on.',
+      layout: 'Progress 9 of 13. Title "When do you usually go to bed?", one line, seven rows (9:30 pm to 1:00 am or later) with radio rings, Continue pinned. 10:30 pm is pre-selected.',
+      components: ['Top bar with progress', 'List rows (single choice)', 'Primary button'],
+      states: ['Default: 10:30 pm, so Continue is ready', 'Another time: the check moves', 'Changed later in Settings › Wind-down (Bedtime and Wakes)'],
+      interactions: ['A tap chooses (check, selection haptic); Continue goes to your plan. The wake time starts at 6:30 am and can be changed in Settings.'],
+      a11y: 'The rows are a radio group labelled "When do you usually go to bed?".', responsive: 'Rows scroll above the pinned Continue on short screens.' },
+    render: (s) => `${head(9, 'When do you usually go to bed?', 'After this time, Brainglow won\'t ask you to do anything.')}
+        <div class="list" role="radiogroup" aria-label="When do you usually go to bed?">${BEDS.map(([v, l]) => ui.row({ title: l, act: 'obBed', data: { 'data-v': v, role: 'radio', 'aria-checked': String(s.wd.start === v) }, trail: s.wd.start === v ? check : ring })).join('')}</div>
+      </div><div class="cta">${ui.btn('Continue', { go: 'ON-22' })}</div>` });
 
   /* ---------- ON-22 Your plan ---------- */
   BG.actions.obPromise = () => {
@@ -113,7 +129,7 @@
     render: (s) => {
       const back = s.ob.back || 60, bulbs = Math.min(30, Math.round(back / 4));
       const goal = back >= 60 ? (back / 60) + (back === 60 ? ' hour' : ' hours') : back + ' minutes';
-      const lines = [`Activities for your goals`, BG.about.nightly(s) ? 'Wind-down from 10:30 pm' : null].filter(Boolean);
+      const lines = [`Activities for your goals`, `Nothing asked after ${BG.t12(s.wd.start)}`, BG.about.nightly(s) ? `Apps rest from ${BG.t12(s.wd.start)}` : null].filter(Boolean);
       /* a centred moment: the brain lights up to the daily goal as the screen opens, the plan sits right under it */
       return `<div class="scroll over on-scene with-cta" style="display:flex;flex-direction:column;justify-content:center;padding-top:${BG.short() ? 64 : 80}px">
         <div class="stack g4" style="align-items:center">

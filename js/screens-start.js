@@ -46,13 +46,13 @@
   BG.actions.ageNext = () => { const s = BG.state; if (!s.ageChosen) return; BG.go(s.ageChosen === 'u13' ? 'ON-04' : 'ON-05'); };
   S({ id: 'ON-03', name: 'Which age group?', group: 'Onboarding', wf: 'ON-03',
     spec: { purpose: 'Brainglow is for everyone. Ask one light question, an age range, so the right defaults apply: under 13 sets up with a parent; under 18 keeps buddies and usage stats off. No birthday, no form.',
-      layout: 'Progress 1 of 12. Title "Which age group are you in?" and one line, three 60 pt choice rows with radio rings, and Continue pinned (disabled until a range is chosen). No illustration, no extra explanation rows.',
+      layout: 'Progress 1 of 13. Title "Which age group are you in?" and one line, three 60 pt choice rows with radio rings, and Continue pinned (disabled until a range is chosen). No illustration, no extra explanation rows.',
       components: ['Top bar with progress', 'List row (choice) ×3'],
       states: ['Default: three choices', 'Native, iOS 26+: if the Apple Account already shares an age range through Declared Age Range, this screen is skipped and the shared range is used. If iOS asks, Apple shows its own sheet; this screen is only the fallback', 'After a choice: Under 13 → Set up with a parent (ON-04); otherwise → Your data, plainly (ON-05)'],
       interactions: ['Tapping a row chooses it (check, selection haptic). Continue moves on: Under 13 → Set up with a parent, otherwise Your data. Nothing is pre-selected (C31).', 'Brainglow keeps only the range on the phone; it never sees a birth date.'],
       a11y: 'The three rows are a radio group labelled "Which age group are you in?". Progress exposes "step 1 of 8".',
       responsive: 'Rows grow with Dynamic Type; the list scrolls above the pinned Continue on short screens.' },
-    render: (s) => `${ui.topbar({ left: 'back', progress: [1, 12] })}
+    render: (s) => `${ui.topbar({ left: 'back', progress: [1, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="stack g2"><div class="t-title">Which age group are you in?</div><div class="t-cap">It sets safe defaults for you. No birthday needed.</div></div>
         <div class="list" role="radiogroup" aria-label="Which age group are you in?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r, role: 'radio', 'aria-checked': String(s.ageChosen === r) }, trail: s.ageChosen === r ? `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff">${A.icon('check', 'sm')}</span>` : '<span style="width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong)"></span>' })).join('')}</div>
@@ -87,7 +87,7 @@
       interactions: ['Toggle knob springs (260 ms). Button fades from 42% to full opacity when enabled.'],
       a11y: 'Toggles are switches with labels; the disabled button explains why in the hint.', responsive: 'Card scrolls under the pinned button.' },
     render: (s) => { const kid = s.ageRange === '13-17' || s.ageRange === 'u13';
-      return `${ui.topbar({ left: 'back', progress: [2, 12] })}
+      return `${ui.topbar({ left: 'back', progress: [2, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="t-title">Your data, plainly</div>
         <div class="list plain">${[['phone', 'Your app choices stay on this phone'], ['shield', 'No ads. We never sell your data'], ['export', 'Export or delete everything any time'], ['eye', 'We never see your messages or browsing']].map(([i, t]) => ui.row({ lead: A.icon(i), title: t })).join('')}</div>
@@ -104,11 +104,11 @@
   BG.actions.obGoal = (el, d) => { const g = BG.state.ob.goals; const i = g.indexOf(d.id); i >= 0 ? g.splice(i, 1) : g.push(d.id); BG.state.goals = g.slice(); BG.refresh(); };
   S({ id: 'ON-06', name: 'Goals', group: 'Onboarding', wf: 'ON-06',
     spec: { purpose: 'Capture what the person wants more of. Goals order the catalogue and pick starter activities.',
-      layout: 'Progress 4 of 12. Title and note, seven tiles in a 2-column grid (10 pt gaps), pinned Continue.',
+      layout: 'Progress 4 of 13. Title and note, seven tiles in a 2-column grid (10 pt gaps), pinned Continue.',
       components: ['Tiles (multi-select)', 'Category badge', 'Primary button'], states: ['None selected: Continue disabled', 'One or more selected'],
       interactions: ['Tile press scales to 97%; selection adds a 2.5 pt Spruce ring and a check that pops in.'],
       a11y: 'Tiles are toggle buttons with aria-pressed; selection never relies on colour alone (check mark + ring).', responsive: 'One column at accessibility text sizes.' },
-    render: (s) => `${ui.topbar({ left: 'back', progress: [4, 12] })}
+    render: (s) => `${ui.topbar({ left: 'back', progress: [4, 13] })}
       <div class="scroll with-cta stack g4" style="padding-top:110px">
         <div class="stack g2"><div class="t-title">What do you want more of?</div><div class="t-cap">Pick any. You can change these later.</div></div>
         <div class="tiles">${BG.GOALS.map(g => { const on = s.ob.goals.includes(g.id); return `<button class="tile ${on ? 'on' : ''}" aria-pressed="${on}" data-act="obGoal" data-id="${g.id}"><span class="ti">${A.cat(g.cat, 40)}</span><b>${g.name}</b><span class="ck">${A.icon('check', 'sm')}</span></button>`; }).join('')}</div>
@@ -123,7 +123,7 @@
       interactions: ['Toggles spring; earn values use tabular numerals so they align.'], a11y: 'Each toggle label includes the activity and what it earns.', responsive: 'Rows wrap long names to two lines.' },
     render: (s) => {
       const cats = BG.orderedCats(s).slice(0, 2);
-      return `${ui.topbar({ left: 'back', progress: [9, 12] })}
+      return `${ui.topbar({ left: 'back', progress: [10, 13] })}
       <div class="scroll with-cta stack g4" style="padding-top:110px">
         <div class="stack g2"><div class="t-title">A few to start with</div><div class="t-cap">Keep the ones you like. Every 2 minutes offline lights 1 minute of glow.</div></div>
         <div class="row g2 wrap">${ui.btn('Create my own', { kind: 'secondary', sm: true, icon: 'plus', act: 'acNewDraft', go: 'AC-04', mode: 'modal' })}<button class="btn btn-ghost sm" data-go="AC-01">See all categories</button></div>
@@ -163,7 +163,7 @@
       states: ['Default', 'Waiting for system result (button spinner)', 'Granted → app picker', 'Denied → limited mode'],
       interactions: ['Continue shows the native iOS alert; in the prototype it is simulated. Android shows two steps (usage access, then accessibility).'],
       a11y: 'Reasons read as a list. The pointer illustration is decorative.', responsive: 'Illustration hides on small phones at large text.' },
-    render: (s) => `${ui.topbar({ left: 'back', progress: [10, 12] })}
+    render: (s) => `${ui.topbar({ left: 'back', progress: [11, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="t-title">Let Brainglow pause your apps</div><div class="t-cap">To pause the apps you choose, ${BG.isAndroid() ? 'Android' : 'iPhone'} needs your permission.</div>${BG.isAndroid() ? '<div class="t-cap">Android asks for two permissions in Settings: usage access and display over other apps.</div>' : ''}
         <div class="list plain">${ui.row({ lead: A.icon('lock'), title: 'How we use it', sub: 'Pause the apps you pick until you spend your glow' })}${ui.row({ lead: A.icon('eye'), title: 'What we never see', sub: 'Messages, browsing or which apps you open' })}${ui.row({ lead: A.icon('hand'), title: "You're in control", sub: 'Turn it off any time in Settings' })}</div>
@@ -176,7 +176,7 @@
     spec: { purpose: 'Make declining permission a clear path that still works (U1).', layout: 'Status pill, title, what-still-works list, two actions.',
       components: ['Status pill (off)', 'List row', 'Primary button', 'Secondary button'], states: ['Default', 'Returned from Settings still off'],
       interactions: ['Turn on blocking re-opens the explainer (or system Settings on iOS once denied).'], a11y: 'Status in words, never colour alone.', responsive: 'Buttons stack.' },
-    render: () => `${ui.topbar({ left: 'back', progress: [10, 12] })}
+    render: () => `${ui.topbar({ left: 'back', progress: [11, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <span class="pill pill-off" style="align-self:flex-start"><span class="dot"></span>Blocking off</span>
         <div class="t-title">You can still light up</div>
@@ -194,7 +194,7 @@
     spec: { purpose: 'Pick the apps that wait for your glow.', layout: 'Progress 7 of 8. Title, picker button, a card summarising the chosen apps as icons with lock badges.',
       components: ['Secondary button', 'App icon (locked)', 'Bottom sheet (picker)', 'Primary button'], states: ['None chosen: Continue disabled, Skip available', 'Apps chosen'],
       interactions: ['Picker opens as a sheet (system picker on iOS). Lock badges pop onto icons when you return.'], a11y: 'Summary reads as "4 apps paused: Instagram, YouTube, Reddit, X".', responsive: 'Icons wrap; large text shows a list instead.' },
-    render: (s) => `${ui.topbar({ left: 'back', progress: [11, 12] })}
+    render: (s) => `${ui.topbar({ left: 'back', progress: [12, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="stack g2"><div class="t-title">Which apps should wait?</div><div class="t-cap">They stay paused until you spend your glow. Essentials always stay open.</div></div>
         ${ui.btn('Choose apps', { kind: 'secondary', sheet: 'picker', icon: 'plus' })}
@@ -208,7 +208,7 @@
       layout: 'Progress 8 of 8. Locked rows for system essentials, user additions, an info banner if an app was in both lists.',
       components: ['List row (locked)', 'App icon', 'Secondary button', 'Banner (info)', 'Primary button'], states: ['Default', 'Overlap banner'],
       interactions: ['Add apps opens the system picker. Essential always wins over restricted.'], a11y: 'Locked rows say "Always open".', responsive: 'Rows grow with text.' },
-    render: (s) => `${ui.topbar({ left: 'back', progress: [12, 12] })}
+    render: (s) => `${ui.topbar({ left: 'back', progress: [13, 13] })}
       <div class="scroll with-cta stack g4" style="padding-top:110px">
         <div class="t-title">These always stay open</div>
         <div class="list">${s.essentials.map(a => ui.row({ lead: A.app(a, { sm: true }), leadBg: 'transparent', title: a, sub: 'Always open', trail: A.icon('lock', 'sm') })).join('')}</div>
@@ -240,6 +240,7 @@
     const lit = ui.bulbsLit(s.balance);
     const empty = s.balance === 0;
     const firm = !!(BG.wdActive && BG.wdActive(s) && s.wd.mode === 'firm');
+    const quiet = !!(BG.quiet && BG.quiet(s)); /* after bedtime: no activity prompts (C32) */
     const sugg = BG.orderedCats(s).slice(0, 3).map(c => BG.TASKS.find(t => t.cat === c.id));
     const note = s.morningNote ? `<div class="banner banner-glass">${A.icon('sun')}<div><b>3 bulbs switched off overnight.</b> You have ${s.balance} min left. Yesterday: 40 min offline. <button class="link" data-set="morningNote:false">Dismiss</button></div></div>` : '';
     const limited = s.blocking === 'off' ? `<div class="banner banner-glass">${A.icon('info')}<div><b>Blocking is off.</b> Your glow still counts. <button class="link" data-go="ON-09">Turn on</button></div></div>` : '';
@@ -256,8 +257,9 @@
         <div class="btn-row" style="margin-top:4px">
           ${s.unlock ? ui.btn(`${s.unlock.app} · <span data-bind="unlockLeft">${BG.fmt(s.unlock.remaining)}</span>`, { kind: 'glass', go: 'UN-06', mode: 'modal' })
             : ui.btn('Use time', { kind: 'glass', go: 'UN-01', disabled: empty || s.blocking === 'off' || firm, icon: 'unlock' })}
-          ${ui.btn(empty ? 'Light the first bulb' : 'Start activity', { kind: 'light', go: 'AC-01', mode: 'tab', icon: 'sparkle' })}
+          ${quiet ? '' : ui.btn(empty ? 'Light the first bulb' : 'Start activity', { kind: 'light', go: 'AC-01', mode: 'tab', icon: 'sparkle' })}
         </div>
+        ${quiet ? `<div class="t-cap center">It\u2019s past your bedtime. Nothing to do until ${BG.t12(s.wd.end)}.</div>` : ''}
         ${s.blocking === 'off' && !empty ? '<div class="t-cap center">Apps aren’t paused right now, so there’s nothing to unlock.</div>' : ''}
         ${firm ? `<div class="t-cap center">Firm wind-down: glow unlocks wait until ${BG.t12(s.wd.end)}. Override still works.</div>` : ''}
         <div class="glasscard stack g3">
@@ -266,8 +268,8 @@
           <div class="stack g1"><div class="row between t-body"><span>Spent on apps</span><b class="t-num">${s.todaySpent} of ${s.spendCap} min</b></div><div class="meter" style="background:rgba(255,255,255,.14)"><i style="width:${100 * s.todaySpent / s.spendCap}%;background:#fff"></i></div></div>
         </div>
         ${ui.homeExtras ? ui.homeExtras(s) : ''}
-        <div class="section-label">For your goals</div>
-        <div class="row g3" style="overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none">${sugg.map(t => `<button class="glasscard stack g2" style="min-width:132px;text-align:left;padding:14px" data-act="pickTask" data-id="${t.id}" data-go="AC-03">${A.cat(t.cat, 40)}<b style="font-size:15px">${t.name}</b><span class="t-cap">${t.dur} min · +${Math.floor(t.dur / 2)} min</span></button>`).join('')}</div>
+        ${quiet ? '' : `<div class="section-label">For your goals</div>`}
+        ${quiet ? '' : `<div class="row g3" style="overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none">${sugg.map(t => `<button class="glasscard stack g2" style="min-width:132px;text-align:left;padding:14px" data-act="pickTask" data-id="${t.id}" data-go="AC-03">${A.cat(t.cat, 40)}<b style="font-size:15px">${t.name}</b><span class="t-cap">${t.dur} min · +${Math.floor(t.dur / 2)} min</span></button>`).join('')}</div>`}
         <button class="txtbtn" style="align-self:center;font-size:14px;opacity:.9" data-sheet="override">Need an app right now? Override</button>
       </div>
       ${ui.minibar(s)}${ui.tabbar(0, true)}`;
@@ -276,7 +278,7 @@
     spec: { purpose: 'Answer at a glance: how much glow do I have, is blocking working, what is running, what can I do next.',
       layout: 'Clean sky gradient and low hills that follow the time of day (a small sun or moon, no clouds; faint stars only at night), brain floating at the top (300 pt), balance (56 pt numerals) with a glow bar, two actions in a row, a glass Today card, a horizontal row of goal cards, the override link, a floating tab bar.',
       components: ['Status pill (glass)', 'Streak chip (glass)', 'Brainglow mind (lg)', 'Balance', 'Bulb line', 'Glass button', 'Light button', 'Glass card', 'Meter', 'Category badge', 'Text button', 'Tab bar (on scene)', 'Mini bar'],
-      states: ['Default (25 min, 12 of 45 bulbs, the 13th half lit)', 'Wind-down and Buddies cards under Today (Buddies hidden under 18)', 'Wind-down on at night: "Wind-down until 6:30 am" pill (HM-01 wind-down)', 'Fully lit (90 min): all 45 bulbs on and the brain turns pink', 'Streak shown: "9-day streak" chip beside the status pill (tap opens SK-01); hidden when turned off or before the first counted day', 'First run (dark brain)', 'Activity running (mini bar, next bulb charging)', 'Unlock running', 'Blocking off', 'Override on', 'Paused', 'Morning note'],
+      states: ['Default (25 min, 12 of 45 bulbs, the 13th half lit)', 'Wind-down and Buddies cards under Today (Buddies hidden under 18)', 'Wind-down on at night: "Wind-down until 6:30 am" pill (HM-01 wind-down)', 'After bedtime (C32): no Start activity button and no goal cards; one line says "It’s past your bedtime. Nothing to do until 6:30 am." Use time and Override stay', 'Fully lit (90 min): all 45 bulbs on and the brain turns pink', 'Streak shown: "9-day streak" chip beside the status pill (tap opens SK-01); hidden when turned off or before the first counted day', 'First run (dark brain)', 'Activity running (mini bar, next bulb charging)', 'Unlock running', 'Blocking off', 'Override on', 'Paused', 'Morning note'],
       interactions: ['Brain floats (6 s loop); lit bulbs breathe (3.2 s). Returning from a credit, bulbs switch on one by one with a pop and the number counts up.', 'Override and How glow works open bottom sheets.'],
       a11y: 'Balance is a live region. The brain has a text label with the bulb count and minutes. All banners are status messages with an action.', responsive: 'Small phones: brain 240 pt, cards scroll sideways. Large text: buttons stack, cards become a list.' },
     render: homeBody, mount: (el) => homeMount(el) });

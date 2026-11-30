@@ -90,7 +90,7 @@
         </div>
         <div class="banner banner-info" role="note">${ic('shield')}<div><b>Never:</b> guilt reminders, streak alarms or ads.</div></div>
       </div></div>
-      <div class="cta">${ui.btn('Allow notifications', { act: 'notifAsk', icon: 'bell' })}<div class="hint">Quiet 22:00–07:00. Change any time in Settings.</div></div>`;
+      <div class="cta">${ui.btn('Allow notifications', { act: 'notifAsk', icon: 'bell' })}<div class="hint">Quiet after your bedtime (${BG.t12(s.wd.start)}). Change any time in Settings.</div></div>`;
     } });
   BG.actions.notifAsk = () => BG.sysAlert({ title: '“Brainglow” Would Like to Send You Notifications', text: 'Notifications may include alerts, sounds and icon badges. These can be configured in Settings.', buttons: [['Don’t Allow', 'notifDeny'], ['Allow', 'notifAllow']], android: { icon: 'bell', title: 'Allow Brainglow to send you notifications?', buttons: [['Allow', 'notifAllow'], ['Don’t allow', 'notifDeny']] } });
   BG.actions.notifAllow = () => { BG.closeSheet(true); BG.state.notif.status = 'allowed'; BG.toast('Notifications on'); BG.go('ON-15', 'push'); };

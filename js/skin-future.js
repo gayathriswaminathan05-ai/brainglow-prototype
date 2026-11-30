@@ -23,7 +23,7 @@
      and coral edges drains from the top with a funnel dip, a pink-white heap grows in the bottom and a thin stream falls
      between them while the timer runs. When the activity timer is done a smiley squeezes out of the neck and floats in
      the bottom bulb. p is the share of the time that has passed (0 to 1). Coordinates are in the 420 × 700 image. */
-  const HG = 'img/hourglass.webp?v=20261130185512', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
+  const HG = 'img/hourglass.webp?v=20261130222843', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
   /* the inside of the glass, right side only (mirrored about CX), traced from the render */
   const TOP_R = [[308, 148], [314, 170], [307, 190], [299, 210], [297, 230], [291, 250], [277, 270], [262, 290], [245, 310], [232, 325], [223, 335], [217, 340]];
   const BOT_R = [[217, 340], [225, 350], [240, 365], [262, 385], [282, 405], [293, 425], [297, 450], [306, 475], [316, 495], [311, 515], [300, 532]];
@@ -83,9 +83,10 @@
           <g clip-path="url(#${u}t)"><g clip-path="url(#${u}ts)"><path d="${TOP}" fill="none" stroke="#FF6F86" stroke-width="13" filter="url(#${u}e)" opacity=".95"/></g></g>
           <path data-hg="b" d="${botD(g)}" fill="url(#${u}h)" clip-path="url(#${u}b)" opacity=".96"/>
           <g class="hg-stream" data-hg="sg" style="--fall:${f1((g.p > 0 ? g.peak : FLOOR) - NECK)}px">
-            <line data-hg="s" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFC9DA" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
-            <line class="hg-flow" data-hg="s2" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="9 15" opacity=".75"/>
-            ${[0, 1, 2, 3, 4].map(i => `<circle class="hg-grain" cx="${CX + [0, -1.2, 1, -.6, .8][i]}" cy="${NECK}" r="${[1.7, 1.3, 1.5, 1.2, 1.4][i]}" fill="#FFF1F6" style="animation-delay:${(-i * .11).toFixed(2)}s"/>`).join('')}
+            <line data-hg="s0" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FF8FAB" stroke-width="16" stroke-linecap="round" opacity=".55" filter="url(#${u}e)"/>
+            <line data-hg="s" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFD3E2" stroke-width="5.5" stroke-linecap="round"/>
+            <line class="hg-flow" data-hg="s2" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-dasharray="12 16"/>
+            ${[0, 1, 2, 3, 4].map(i => `<circle class="hg-grain" cx="${CX + [0, -3, 2.5, -1.5, 2][i]}" cy="${NECK}" r="${[3.4, 2.6, 3, 2.4, 2.8][i]}" fill="#FFF4F7" style="animation-delay:${(-i * .11).toFixed(2)}s"/>`).join('')}
           </g>
           <image href="${HG}" width="420" height="700" clip-path="url(#${u}c)" style="mix-blend-mode:screen" opacity=".28"/></g>
           ${o.smile ? smile(u) : ''}
@@ -99,7 +100,7 @@
     const g = geo(p), q = (k) => svg.querySelector(`[data-hg="${k}"]`);
     const t = topD(g), b = botD(g), end = f1(g.p > 0 ? g.peak : FLOOR);
     [['t', t], ['tg', t], ['tc', t], ['b', b], ['bg', b]].forEach(([k, d]) => { const n = q(k); if (n) n.setAttribute('d', d); });
-    ['s', 's2'].forEach(k => { const n = q(k); if (n) n.setAttribute('y2', end); });
+    ['s0', 's', 's2'].forEach(k => { const n = q(k); if (n) n.setAttribute('y2', end); });
     const sg = q('sg'); if (sg) sg.style.setProperty('--fall', `${f1(end - NECK)}px`);
     svg.dataset.p = g.p;
   };

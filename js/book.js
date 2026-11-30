@@ -79,7 +79,6 @@
       ['WD-03', 'Open a resting app at night and this calm screen appears.'],
       ['WD-03-pause', 'Gentle mode: one slow breath, then 5 minutes if you still want it.', 'A 10-second pause'],
       ['WD-04', 'Keep tapping through? One kind suggestion, once a night.'],
-      ['WD-05', 'A short wind-down that earns glow like any activity.'],
       ['BD-01', 'Buddies: exactly what is shared, and what never is.'],
       ['BD-02', 'Invite up to 5 friends with a private link.'],
       ['BD-03', 'What your friend sees when they open the invite.'],
