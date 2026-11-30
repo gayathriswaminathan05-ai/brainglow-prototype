@@ -132,7 +132,7 @@
   /* ---------- ON-08 How glow works (C27: was "Meet your brain") ---------- */
   S({ id: 'ON-08', name: 'How glow works', group: 'Onboarding', wf: 'ON-08', scene: 'calm', ambient: 10, light: true,
     spec: { purpose: 'Teach the bulb model before permissions: offline time lights bulbs, apps use the light, light fades after 24 hours.',
-      layout: 'Calm sky. Brain (240 pt) with a live demo, the plain title "How glow works", three short numbered rules in a glass card, Got it pinned. No character introduction (C27).',
+      layout: 'Calm sky. Brain (240 pt) with a live demo, the plain title "How glow works", three short numbered rules in a glass card (15 pt type, 22 pt lines, 18 pt between rules so they read easily, one line each), Got it pinned. No character introduction (C27).',
       components: ['Brainglow mind (charging)', 'Glass card', 'Vertical steps', 'Light button'], states: ['Demo playing', 'Reduced motion: still frames with the same numbers'],
       interactions: ['The next bulb pulses while "charging", then switches on with a 600 ms spring pop. Tap the brain to replay.'],
       a11y: 'Rules are an ordered list because they are a sequence. The demo has a text equivalent.', responsive: 'Brain shrinks to 200 pt on small phones.' },
@@ -140,7 +140,7 @@
       <div class="scroll over on-scene stack g5 with-cta" style="padding-top:${BG.short() ? 84 : 96}px">
         <div data-act="replayDemo" id="demoMind">${ui.mind(12, BG.short() ? 200 : 250, { charging: true })}</div>
         <div class="t-title center">How glow works</div>
-        <ol class="glasscard stack g3" style="margin:0;padding:18px 18px 18px 38px">
+        <ol class="glasscard stack" style="margin:0;padding:22px 14px 22px 34px;gap:18px;font-size:15px;line-height:22px">
           <li><b>2 minutes offline</b> = 1 minute of glow.</li>
           <li><b>Spend glow</b> on the apps you choose.</li>
           <li><b>Unused glow fades</b> after 24 hours.</li>

@@ -105,24 +105,39 @@
   };
   S({ id: 'ON-22', name: 'Your plan', group: 'Onboarding', wf: 'new', scene: 'calm', light: true,
     spec: { purpose: 'Turn the answers into a short plan in the brain\'s own terms before asking for permission: how many bulbs your daily offline goal lights, and what Brainglow has set up. No lifetime projections and no loss framing (C25: copy made our own, away from other apps\' "years of your life" promises).',
-      layout: 'Calm sky (no sun or moon). The brain (150 pt) lit to the daily goal, a small "Your plan, Sam" label, the headline "1 hour offline a day", one short line ("That lights 15 bulbs."), then up to two plain check lines (activities for your goals; wind-down from 10:30 pm when late nights or sleep were chosen). One button pinned: Continue. Kept short on purpose (C26).',
+      layout: 'Calm sky (no sun or moon). Everything is centred vertically as one group (C30, so the screen never looks empty): the brain (230 pt) lit to the daily goal, a small "Your plan, Sam" label, the headline "1 hour offline a day", one short line ("That lights 15 bulbs."), then up to two centred check lines (activities for your goals; wind-down from 10:30 pm when late nights or sleep were chosen). One button pinned: Continue.',
       components: ['Scene (calm)', 'Brainglow mind', 'Headline', 'Plain check lines (no card)', 'Light button'],
       states: ['With a name: the label reads "Your plan, Sam"', 'Late night or Sleep chosen: the wind-down line appears and wind-down is switched on (10:30 pm to 6:30 am)', 'Goal of 2 hours or more: "That lights 30 bulbs, the most in a day." (the daily 60-minute limit)'],
-      interactions: ['Continue (success haptic) goes to the starter activities, then the brain, then permission.'],
+      interactions: ['On open, the bulbs switch on one by one up to the goal (about 1.1 s) while the number counts up, with a light tap every few bulbs (at most 6). Reduced motion: shown lit straight away.', 'Continue (success haptic) goes to the starter activities, then the brain, then permission.'],
       a11y: 'Headline is a level-1 heading; the lines are a list.', responsive: 'The brain hides first on short screens.' },
     render: (s) => {
       const back = s.ob.back || 60, bulbs = Math.min(30, Math.round(back / 4));
       const goal = back >= 60 ? (back / 60) + (back === 60 ? ' hour' : ' hours') : back + ' minutes';
       const lines = [`Activities for your goals`, BG.about.nightly(s) ? 'Wind-down from 10:30 pm' : null].filter(Boolean);
-      return `<div class="scroll over on-scene stack g4 with-cta" style="padding-top:${BG.short() ? 84 : 104}px">
-        ${BG.short() ? '' : ui.mind(bulbs * 2, 150)}
-        <div class="stack g2 center">
-          <span class="t-micro" style="color:rgba(255,255,255,.72)">Your plan${BG.about.hi(s)}</span>
-          <div class="t-hero" role="heading" aria-level="1">${goal[0].toUpperCase() + goal.slice(1)} offline a day</div>
-          <div class="t-body" style="color:rgba(255,255,255,.86)">That lights ${bulbs} bulbs${bulbs >= 30 ? ', the most in a day' : ''}.</div>
+      /* a centred moment: the brain lights up to the daily goal as the screen opens, the plan sits right under it */
+      return `<div class="scroll over on-scene with-cta" style="display:flex;flex-direction:column;justify-content:center;padding-top:${BG.short() ? 64 : 80}px">
+        <div class="stack g4" style="align-items:center">
+          <div data-plan-mind data-target="${bulbs * 2}">${ui.mind(bulbs * 2, BG.short() ? 170 : 230, { float: false })}</div>
+          <div class="stack g2 center">
+            <span class="t-micro" style="color:rgba(255,255,255,.72)">Your plan${BG.about.hi(s)}</span>
+            <div class="t-hero" role="heading" aria-level="1">${goal[0].toUpperCase() + goal.slice(1)} offline a day</div>
+            <div class="t-body" style="color:rgba(255,255,255,.86)">That lights <span data-plan-n>${bulbs}</span> bulbs${bulbs >= 30 ? ', the most in a day' : ''}.</div>
+          </div>
+          <div class="stack g2" style="align-items:center;margin-top:6px">${lines.map(l => `<div class="check-li">${A.icon('check', 'sm')}<span>${l}</span></div>`).join('')}</div>
         </div>
-        <div class="stack g2" style="margin-top:4px">${lines.map(l => `<div class="check-li">${A.icon('check', 'sm')}<span>${l}</span></div>`).join('')}</div>
       </div>
       <div class="cta clear on-scene">${ui.btn('Continue', { kind: 'light', act: 'obPromise' })}</div>`;
+    },
+    /* the bulbs switch on one by one up to the goal (about 1 s), with a light tap every few bulbs */
+    mount: (el, s) => {
+      const slot = el.querySelector('[data-plan-mind]'), num = el.querySelector('[data-plan-n]'); if (!slot || s.reduceMotion) return;
+      const target = Number(slot.dataset.target), size = BG.short() ? 170 : 230; let m = 0, taps = 0;
+      slot.innerHTML = ui.mind(0, size, { float: false }); if (num) num.textContent = '0';
+      const iv = setInterval(() => {
+        if (!document.body.contains(slot)) return clearInterval(iv);
+        m = Math.min(target, m + 2); slot.innerHTML = ui.mind(m, size, { float: false }); if (num) num.textContent = String(m / 2);
+        if (m % 8 === 0 && taps < 6) { BG.haptic('light', { throttle: 120 }); taps += 1; }
+        if (m >= target) { clearInterval(iv); slot.innerHTML = ui.mind(target, size); }
+      }, 1100 / Math.max(1, target / 2));
     } });
 })();
