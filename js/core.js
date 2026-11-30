@@ -171,9 +171,11 @@
   };
   ui.earnLine = (dur, s) => {
     const e = BG.earnFor(dur, s);
-    const txt = e.got === 0 ? (e.reason === 'jar' ? 'Your brain is fully lit (90 min)' : 'Earns 0 today. Still counts as offline time.')
-      : e.got < e.raw ? `Earns ${e.got} min today <span style="opacity:.75">(${e.raw} without today's limit)</span>` : `Earns ${e.got} min`;
-    return `<div class="earn" data-bind="earn" aria-live="polite"><span class="ffdot"></span><span>${txt}</span></div>`;
+    /* a readout, not a button (C22): a small label, the glow as a big lit numeral with light rising beneath it, and a
+       quiet note only when a limit changes the number */
+    const note = e.got === 0 ? (e.reason === 'jar' ? 'Your brain is fully lit (90 min)' : 'Still counts as offline time')
+      : e.got < e.raw ? `${e.raw} without today's limit` : '';
+    return `<div class="earn${e.got === 0 ? ' earn-none' : ''}" data-bind="earn" aria-live="polite"><span class="earn-k">${e.got < e.raw ? 'Earns today' : 'Earns'}</span><span class="earn-v"><b>${e.got}</b>min of glow</span>${note ? `<span class="earn-n">${note}</span>` : ''}</div>`;
   };
   ui.minibar = (s) => {
     if (s.task) { const t = BG.task(s.task.id); return `<button class="minibar" data-go="AC-09" data-mode="modal">${ringMini(s.task.elapsed / (s.task.planned * 60))}<span class="grow stack" style="text-align:left"><b>${s.hideNames ? 'Your activity' : t.name} · <span data-bind="taskTime">${fmt(s.task.elapsed)}</span></b><small>+<span data-bind="taskEarned">${Math.floor(s.task.elapsed / 120)}</span> min of glow charging</small></span>${A.icon('chev')}</button>`; }
@@ -256,7 +258,13 @@
     return el;
   }
   function renderScreen(def, s, params) {
-    const scene = def.scene ? `<div class="scene">${A.scene(typeof def.scene === 'function' ? def.scene(s, params) : def.scene)}</div>${def.ambient ? A.ambient(def.ambient, 3) : ''}${def.fade ? '<div class="scene-fade"></div>' : ''}` : '';
+    /* the brain lights the world (C19): a warm light from the brain washes over the scene in proportion to glow, and a dim
+       veil lifts as it fills. Not on the calm (onboarding) scene. def.worldGlow(s) can override the minutes; def.worldAt the light's centre. */
+    const sk = def.scene ? (typeof def.scene === 'function' ? def.scene(s, params) : def.scene) : null;
+    const wl = sk && sk !== 'calm' && def.worldLight !== false;
+    const g = wl ? Math.max(0, Math.min(1, (def.worldGlow ? def.worldGlow(s, params || {}) : (s.balance || 0)) / 90)) : 0, at = def.worldAt || [50, 30];
+    const light = wl ? `<div class="worldlight" style="--g:${g.toFixed(3)};--wx:${at[0]}%;--wy:${at[1]}%" aria-hidden="true"></div>` : '';
+    const scene = def.scene ? `<div class="scene">${A.scene(sk)}${light}</div>${def.ambient ? A.ambient(def.ambient, 3) : ''}${def.fade ? '<div class="scene-fade"></div>' : ''}` : '';
     return scene + def.render(s, params || {});
   }
   BG.renderStatic = (id, patch) => {
@@ -272,7 +280,7 @@
       } else html = `<section class="screen ${def.scene ? 'scene-bg on-scene' : ''}">${renderScreen(def, st, {})}</section>`;
     } finally { BG.state = saved; A.setTod(keepTod); }
     const light = def.light || (def.kind === 'sheet' && BG.screens[def.under].light);
-    return `<div class="app static" data-theme="${(patch && patch.theme) || 'light'}" data-tod="${tod}"><div class="stage">${html}</div><div class="sb ${light ? 'light' : ''}"><span>${BG.clockOf(todPick)}</span><span class="island"></span><span class="sys">▮▮▮ <i></i></span></div><div class="homebar ${light ? 'light' : ''}"></div></div>`;
+    return `<div class="app static" data-theme="${(patch && patch.theme) || 'light'}" data-tod="${tod}" data-skin="${A.skin ? A.skin() : 'classic'}"><div class="stage">${html}</div><div class="sb ${light ? 'light' : ''}"><span>${BG.clockOf(todPick)}</span><span class="island"></span><span class="sys">▮▮▮ <i></i></span></div><div class="homebar ${light ? 'light' : ''}"></div></div>`;
   };
   function afterRender(def, el, params) {
     root.querySelector('.sb').classList.toggle('light', !!def.light);
@@ -441,6 +449,8 @@
       if (k === 'unlockLeft' && s.unlock) n.textContent = fmt(s.unlock.remaining);
       if (k === 'ring' && s.task) { const c = parseFloat(n.getAttribute('stroke-dasharray')); n.setAttribute('stroke-dashoffset', (c * (1 - Math.min(1, s.task.elapsed / (s.task.planned * 60)))).toFixed(1)); }
       if (k === 'ringU' && s.unlock) { const c = parseFloat(n.getAttribute('stroke-dasharray')); n.setAttribute('stroke-dashoffset', (c * (1 - s.unlock.remaining / (s.unlock.window * 60))).toFixed(1)); }
+      if (k === 'hg' && s.task && ui.hgSet) ui.hgSet(n, Math.min(1, s.task.elapsed / (s.task.planned * 60)));
+      if (k === 'hgU' && s.unlock && ui.hgSet) ui.hgSet(n, 1 - s.unlock.remaining / (s.unlock.window * 60));
       if (k === 'taskRing' && s.task) { const c = parseFloat(n.getAttribute('stroke-dasharray')); n.setAttribute('stroke-dashoffset', (c * (1 - Math.min(1, s.task.elapsed / (s.task.planned * 60)))).toFixed(1)); }
     });
   }

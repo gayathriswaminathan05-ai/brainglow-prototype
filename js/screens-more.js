@@ -306,6 +306,7 @@
       return `${ui.topbar({ left: 'back', title: 'Your brain and motion' })}
       <div class="scroll" style="padding-top:110px"><div class="stack g4">
         ${sky(`<span class="t-micro" style="position:absolute;top:14px;left:16px">Preview</span>${ui.mind(s.balance, 168, { float: anim })}<span class="t-cap">${s.balance} min · ${ui.bulbsLit(s.balance)} of 45 bulbs lit</span>`, 212)}
+        <div class="list">${ui.row({ lead: A.mind({ minutes: 60, size: 34, still: true, style: s.brainStyle || 'classic' }), leadBg: '#1B2140', title: 'Brain styles', sub: `${(A.STYLES[s.brainStyle] || A.STYLES.classic).name} · ${Object.values(s.styleEarned || {}).filter(Boolean).length} of ${Object.keys(A.STYLES).length} earned`, go: 'BS-01' })}</div>
         <div class="section-label">Motion and feedback</div>
         <div class="list plain">
           ${ui.row({ title: 'Animations', sub: locked ? "Off because your phone's Reduce Motion is on" : 'The brain floats and lit bulbs glow softly', trail: ui.toggle(anim, { act: 'stMotion', label: 'Animations', data: locked ? { disabled: true, style: 'opacity:.4' } : {} }) })}

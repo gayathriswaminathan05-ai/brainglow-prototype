@@ -34,8 +34,7 @@
   const earnLine = (dur, s) => {
     const e = BG.earnFor(dur, s);
     /* the kit's earn box is a fixed 44 pt; let longer, capped copy wrap to two lines */
-    let h = ui.earnLine(dur, s).replace('Your jar is full', 'Your brain is full. Use some glow to make room')
-      .replace('class="earn"', `class="earn"${e.got < e.raw ? ' style="height:auto;min-height:44px;padding:10px 16px;line-height:20px"' : ''}`);
+    let h = ui.earnLine(dur, s).replace('Your brain is fully lit (90 min)', 'Your brain is full. Use some glow to make room');
     if (e.reason === 'jar' && e.got > 0) h = h.replace("without today's limit", `without the ${s.jarCap} min limit`);
     return h;
   };
@@ -315,7 +314,7 @@
       : `<div class="btn-row">${paused ? ui.btn('Resume', { kind: 'light', act: 'acPause', icon: 'play' }) + finish('glass') : ui.btn('Pause', { kind: 'glass', act: 'acPause', icon: 'pause' }) + finish('light')}</div>`;
     return `${ui.topbar({ left: `<button class="iconbtn glass" data-go="HM-01" data-mode="tab" aria-label="Minimise. The timer keeps running">${A.icon('down')}</button>`, clear: true, title: ui.esc(t.name) })}
       <div class="scroll over on-scene with-cta" data-timer style="padding-top:${BG.short() ? 92 : 112}px"><div class="stack g5" style="align-items:center">
-        ${ringDisc(ui.ring(sec / total, inner, BG.fit(244)), BG.fit(244))}
+        ${s.skin === 'future' && ui.hourglass ? ui.hourglass(sec / total, inner, { bind: 'hg', live: !paused && !done, paused, smile: true }) : ringDisc(ui.ring(sec / total, inner, BG.fit(244)), BG.fit(244))}
         <div class="glasscard row g3" style="align-self:stretch;padding:12px 16px 12px 8px">
           <div data-mind-slot style="width:112px;flex:none">${ui.mind(s.balance + e.got, 112, { charging: !paused && !done && !none && !capped, float: false })}</div>
           <div class="stack g1 grow" aria-live="polite">${head}<span class="t-cap" data-glow-sub>${sub}</span></div>
@@ -339,7 +338,7 @@
     const s = BG.state, k = s.task; if (!k) return;
     const el = liveEl('[data-timer]'); if (!el) return;
     const e = BG.earnFor(sessionMin(k), s);
-    const slot = el.querySelector('[data-mind-slot]'), ring = el.querySelector('.ring'), sub = el.querySelector('[data-glow-sub]');
+    const slot = el.querySelector('[data-mind-slot]'), ring = el.querySelector('.ring, .hg svg'), sub = el.querySelector('[data-glow-sub]');
     if (e.got > glowShown) {
       glowShown = e.got;
       const total = s.balance + e.got;
@@ -516,10 +515,8 @@
         <div data-celebrate data-size="${size}">${ui.mind(c.to, size)}</div>
         <div class="stack g1 center">
           <div class="t-hero">+<span data-credit-num style="display:inline-block">${c.got}</span> min of glow</div>
-          <div class="t-body" style="color:rgba(255,255,255,.84)">${reduced ? `You planned ${c.raw} · from ${c.min} min of ${t.custom ? ui.esc(phrase(t)) : phrase(t)}` : `From ${c.min} min of ${t.custom ? ui.esc(phrase(t)) : phrase(t)}`}</div>
+          <div class="t-body" style="color:rgba(255,255,255,.72)"><span data-to-num>${c.to}</span> min in your brain${c.to >= 90 ? ', fully lit' : ''}</div>
         </div>
-        <div class="row g2" style="justify-content:center">${ui.bulbsLine(c.to)}<span class="t-cap"><span data-to-num>${c.to}</span> min in your brain${c.to >= 90 ? ' · fully lit' : ''}</span></div>
-        ${(c.min >= 10 && ui.streakLine && ui.streakLine(s)) || c.proof ? `<div class="row g2 wrap" style="justify-content:center">${c.min >= 10 && ui.streakLine ? ui.streakLine(s) : ''}${c.proof ? `<span class="pill pill-glass" style="pointer-events:none;gap:6px">${A.icon('check', 'sm')}Proof saved · ${proofLabel(c.proof)}</span>` : ''}</div>` : ''}
         ${reduced ? `<div class="glasscard row g3" style="align-self:stretch;align-items:flex-start">${A.icon('info')}<div class="stack g2"><span style="font-size:15px;line-height:21px">${why}</span><button class="txtbtn" style="min-height:28px;padding:0;align-self:flex-start;font-size:14px;text-decoration:underline;text-underline-offset:2px" data-sheet="howGlow">How glow works</button></div></div>` : ''}
         ${c.got > 0 ? `<div class="glasscard row g3" style="align-self:stretch">${A.icon('clock')}<div class="stack"><b style="font-weight:600">Fades after 24 hours</b><span class="t-cap">At ${c.at} tomorrow, if you haven’t used it</span></div></div>` : ''}
       </div></div>
@@ -551,9 +548,9 @@
   S({ id: 'AC-15', name: 'Glow added', group: 'Activities', wf: 'AC-15', scene: 'deep', ambient: 14, light: true,
     demo: { balance: 35, todayEarned: 40, task: null, lastCredit: { from: 25, to: 35, got: 10, raw: 10, min: 20, id: 'reading', reason: null, todayBefore: 30, at: '4:10 pm' } },
     spec: { purpose: 'Celebrate calmly, show the new balance and when this glow fades, and offer the next step.',
-      layout: 'Home sky for the time of day. "Saved on this phone" glass pill and a glass × at the top. A 270 pt brain, then "+10 min of glow" at 34 pt, the source line, a bulb line with the new balance, and a glass card with the fade time. "Use it now" (light) and "Save for later" (glass) pinned. 20 pt gutters, 16 pt between blocks.',
-      components: ['Brainglow mind (lg)', 'Bulb line', 'Glass card', 'Status pill (glass)', 'Light button', 'Glass button'],
-      states: ['Default: +10, 17 of 45 bulbs', 'Each bulb pops as it fills', 'Last bulb lit (reaches 90): the brain blooms pink (1100 ms) and the line reads "90 min in your brain · fully lit"', 'Reduced motion: final brain and numbers, no sequence', 'Credit reduced by a limit → AC-16'],
+      layout: 'Home sky for the time of day. "Saved on this phone" glass pill and a glass × at the top. A 270 pt brain, then "+10 min of glow" at 34 pt with one quiet line under it ("35 min in your brain"), and a glass card with the fade time. Nothing else: no source line, no bar, no streak or proof chips (C22, kept short on purpose). "Use it now" (light) and "Save for later" (glass) pinned. 20 pt gutters, 16 pt between blocks.',
+      components: ['Brainglow mind (lg)', 'Glass card', 'Status pill (glass)', 'Light button', 'Glass button'],
+      states: ['Default: +10, 17 of 45 bulbs', 'Each bulb pops as it fills', 'Last bulb lit (reaches 90): the brain blooms pink (1100 ms) and the line reads "90 min in your brain, fully lit"', 'Reduced motion: final brain and numbers, no sequence', 'Credit reduced by a limit → AC-16'],
       interactions: ['After the fade-in (380 ms) lights rise from the headline into the brain (900 ms) while the brain re-renders one minute at a time from the old balance to the new (≤ 1.4 s in all); each bulb that fills pops (600 ms spring) and the numbers count up with an ease-out cubic.', 'Save for later lands on Home, where the balance counts up again from the same numbers. No streaks, no comparisons.'],
       a11y: 'Announces "10 minutes of glow added. 35 minutes in your brain, fades at 4:10 pm tomorrow." The brain label carries the bulb count.',
       responsive: 'The brain drops to 220 pt on small phones; buttons stack at large text.' },
@@ -836,7 +833,7 @@
     const inner = `<span style="display:grid;place-items:center;margin-bottom:10px">${A.app(u.app, { sm: true })}</span><b data-bind="unlockLeft">${BG.fmt(u.remaining)}</b><span class="t-cap" style="margin-top:2px">left of ${BG.fmt(total)}</span>`;
     return `${ui.topbar({ left: `<button class="iconbtn glass" data-go="HM-01" data-mode="tab" aria-label="Minimise. The break keeps running">${A.icon('down')}</button>`, clear: true, title: `${u.app} is open` })}
       <div class="scroll over on-scene with-cta" style="padding-top:112px"><div class="stack g5" style="align-items:center">
-        ${ringDisc(ui.ring(u.remaining / total, inner, BG.fit(252)).replace('data-bind="ring"', 'data-bind="ringU"'), BG.fit(252))}
+        ${s.skin === 'future' && ui.hourglass ? ui.hourglass(1 - u.remaining / total, `<b data-bind="unlockLeft">${BG.fmt(u.remaining)}</b><span class="t-cap" style="margin-top:2px">left of ${BG.fmt(total)}</span>`, { bind: 'hgU', live: u.remaining > 0 }) : ringDisc(ui.ring(u.remaining / total, inner, BG.fit(252)).replace('data-bind="ring"', 'data-bind="ringU"'), BG.fit(252))}
         <div class="stack g1 center"><div class="t-head">Enjoy your break</div><div class="t-cap">Keeps running if you leave ${u.app}.</div></div>
         <div class="glasscard row g3" style="align-self:stretch;padding:10px 16px 10px 6px">
           <div style="width:96px;flex:none;filter:saturate(.6) brightness(.8)">${ui.mind(s.balance, 96, { float: false })}</div>

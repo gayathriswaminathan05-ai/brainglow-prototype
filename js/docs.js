@@ -80,7 +80,7 @@
   /* ---------------- views & hash routing ---------------- */
   const VIEWS = ['prototype', 'screens', 'components', 'foundations', 'empty-mind', 'grey-brain'];
   /* #phone (starts at the splash) and #phone-home (starts at Home) show only the app, filling a real phone's screen */
-  const PHONE = ['phone', 'phone-home'];
+  const PHONE = ['phone', 'phone-home', 'future'];
   /* the shared tester link (built by tools/build-share.sh) sets window.BG_TESTER: only the app, always from the splash */
   const TESTER = !!window.BG_TESTER;
   /* on a phone-sized screen (e.g. the Claude app), the Prototype tab itself opens full screen */
@@ -119,6 +119,7 @@
     $('#flows').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) jump(b.dataset.jump); });
   }
   const SIMS = [
+    ['Look', 'skin', [['classic', 'Classic'], ['future', 'Future']]],
     ['Platform', 'platform', [['ios', 'iPhone'], ['android', 'Android']]],
     ['Age range', 'ageRange', [['18+', '18+'], ['13-17', '13–17'], ['u13', 'Under 13']]],
     ['Time of day', 'tod', [['auto', 'Auto (clock)'], ['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']]],
@@ -126,6 +127,7 @@
     ['Motion', 'reduceMotion', [[false, 'Full'], [true, 'Reduced']]],
     ['Blocking', 'blocking', [['on', 'On'], ['off', 'Off'], ['override', 'Override'], ['paused', 'Paused'], ['check', 'Check']]],
     ['Glow', 'balance', [[0, '0'], [8, '8 min'], [25, '25 min'], [55, '55 min'], [90, '90 min']]],
+    ['Brain style', 'brainStyle', [['classic', 'Classic'], ['aurora', 'Aurora'], ['ember', 'Ember'], ['constellation', 'Constellation'], ['diya', 'Diya'], ['holi', 'Holi']]],
     ['Earned today', 'todayEarned', [[30, '30 of 60'], [55, '55 of 60'], [60, '60 of 60']]],
     ['Plan', 'plan', [['free', 'Free'], ['trial', 'Trial'], ['plus', 'Plus']]],
     ['Usage data', 'usageAvailable', [[true, 'Available'], [false, 'Not available']]],
@@ -142,7 +144,7 @@
     if (b.dataset.k) {
       const raw = b.dataset.v; const v = raw === 'true' ? true : raw === 'false' ? false : (!isNaN(raw) && raw !== '' ? Number(raw) : raw);
       BG.state[b.dataset.k] = v; if (b.dataset.k === 'balance' && v === 0) BG.state.firstRun = true;
-      if (b.dataset.k === 'tod') ['#gallery', '#cbview', '#ccview'].forEach(q => { if ($(q)) $(q).dataset.done = ''; });
+      if (b.dataset.k === 'tod' || b.dataset.k === 'skin') ['#gallery', '#cbview', '#ccview'].forEach(q => { if ($(q)) $(q).dataset.done = ''; });
       BG.applyPrefs(); BG.refresh(); renderSim(); return;
     }
     const q = b.dataset.q;
@@ -194,6 +196,7 @@
       <div class="pm-h">Time of day</div>
       <div class="pm-seg" role="group" aria-label="Time of day">${tods.map(([v, l]) => `<button class="${s.tod === v ? 'on' : ''}" data-pmtod="${v}" aria-pressed="${s.tod === v}">${l}</button>`).join('')}</div>
       <div class="pm-h">Appearance</div>
+      <div class="pm-seg" role="group" aria-label="Look">${[['classic', 'Classic'], ['future', 'Future']].map(([v, l]) => `<button class="${(s.skin || 'classic') === v ? 'on' : ''}" data-pmskin="${v}" aria-pressed="${(s.skin || 'classic') === v}">${l}</button>`).join('')}</div>
       <div class="pm-seg" role="group" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button class="${s.theme === v ? 'on' : ''}" data-pmtheme="${v}" aria-pressed="${s.theme === v}">${l}</button>`).join('')}</div>
       <div class="pm-h">More</div>
       ${MENU_VIEWS.map(([h, l]) => `<a class="item" href="#${h}">${l}</a>`).join('')}`;
@@ -207,6 +210,7 @@
     if (t.dataset.pm === 'home') { BG.go('HM-01', 'fade'); closeMenu(); }
     if (t.dataset.pmtod) { BG.state.tod = t.dataset.pmtod; BG.applyPrefs(); BG.refresh(); renderMenu(); }
     if (t.dataset.pmtheme) { BG.state.theme = t.dataset.pmtheme; BG.applyPrefs(); BG.refresh(); renderMenu(); }
+    if (t.dataset.pmskin) { BG.state.skin = t.dataset.pmskin; BG.applyPrefs(); BG.refresh(); renderMenu(); }
     if (t.tagName === 'A') closeMenu();
   }
 
@@ -305,7 +309,7 @@
     fitDevice(); window.addEventListener('resize', () => { document.documentElement.classList.toggle('phone-mode', isPhone()); fitDevice(); });
     window.addEventListener('hashchange', showView); showView();
     if (TESTER) startTester();
-    BG.go(TESTER || location.hash === '#phone' ? 'SP-01' : 'HM-01', 'fade');
+    BG.go(TESTER || location.hash === '#phone' || location.hash === '#future' ? 'SP-01' : 'HM-01', 'fade');
   });
 
   /* ---------------- tester build ---------------- */
