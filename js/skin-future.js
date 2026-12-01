@@ -23,7 +23,7 @@
      and coral edges drains from the top with a funnel dip, a pink-white heap grows in the bottom and a thin stream falls
      between them while the timer runs. When the activity timer is done a smiley squeezes out of the neck and floats in
      the bottom bulb. p is the share of the time that has passed (0 to 1). Coordinates are in the 420 × 700 image. */
-  const HG = 'img/hourglass.webp?v=20261130233231', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
+  const HG = 'img/hourglass.webp?v=20261201110118', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
   /* the inside of the glass, right side only (mirrored about CX), traced from the render */
   const TOP_R = [[308, 148], [314, 170], [307, 190], [299, 210], [297, 230], [291, 250], [277, 270], [262, 290], [245, 310], [232, 325], [223, 335], [217, 340]];
   const BOT_R = [[217, 340], [225, 350], [240, 365], [262, 385], [282, 405], [293, 425], [297, 450], [306, 475], [316, 495], [311, 515], [300, 532]];
@@ -56,8 +56,10 @@
   let hgN = 0;
   ui.hourglass = (p, inner, o) => {
     o = o || {}; const u = 'hg' + (++hgN), g = geo(p), w = o.width || BG.fit(168), h = Math.round(w * 640 / 420);
-    const live = !!o.live && g.p > 0 && g.p < 1;
-    return `<div class="hg${live ? ' hg-live' : ''}${o.paused ? ' hg-paused' : ''}${g.p >= 1 ? ' hg-done' : ''}${o.smile ? ' hg-smiles' : ''}" style="--w:${w}px">
+    /* "run" means the clock is running; the falling sand shows whenever it runs and there is sand left on top, even when the
+       screen opened at 0:00 (C37: before, a freshly started timer never showed the stream) */
+    const run = !!o.live && g.p < 1, live = run && g.p > 0;
+    return `<div class="hg${live ? ' hg-live' : ''}${o.paused ? ' hg-paused' : ''}${g.p >= 1 ? ' hg-done' : ''}${o.smile ? ' hg-smiles' : ''}"${run ? ' data-run="1"' : ''} style="--w:${w}px">
       <svg data-bind="${o.bind || 'hg'}" data-p="${g.p}" width="${w}" height="${h}" viewBox="0 16 420 640" role="img" aria-label="Hourglass, ${Math.round(g.p * 100)}% of the time has passed">
         <defs>
           <linearGradient id="${u}x" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".09" stop-color="#fff"/><stop offset=".91" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
@@ -72,6 +74,7 @@
           <radialGradient id="${u}o" cx="38%" cy="32%" r="72%"><stop offset="0" stop-color="#FFC07A"/><stop offset=".45" stop-color="#FF7A22"/><stop offset="1" stop-color="#E2470C"/></radialGradient>
           <filter id="${u}g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>
           <filter id="${u}e" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+          <filter id="${u}p" x="-60%" y="-10%" width="220%" height="120%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
         <g mask="url(#${u}kx)"><g mask="url(#${u}ky)">
           <g class="hg-art"><image href="${HG}" width="420" height="700"/>
@@ -83,10 +86,12 @@
           <g clip-path="url(#${u}t)"><g clip-path="url(#${u}ts)"><path d="${TOP}" fill="none" stroke="#FF6F86" stroke-width="13" filter="url(#${u}e)" opacity=".95"/></g></g>
           <path data-hg="b" d="${botD(g)}" fill="url(#${u}h)" clip-path="url(#${u}b)" opacity=".96"/>
           <g class="hg-stream" data-hg="sg" style="--fall:${f1((g.p > 0 ? g.peak : FLOOR) - NECK)}px">
-            <line data-hg="s0" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FF8FAB" stroke-width="16" stroke-linecap="round" opacity=".55" filter="url(#${u}e)"/>
-            <line data-hg="s" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFD3E2" stroke-width="5.5" stroke-linecap="round"/>
-            <line class="hg-flow" data-hg="s2" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-dasharray="12 16"/>
-            ${[0, 1, 2, 3, 4].map(i => `<circle class="hg-grain" cx="${CX + [0, -3, 2.5, -1.5, 2][i]}" cy="${NECK}" r="${[3.4, 2.6, 3, 2.4, 2.8][i]}" fill="#FFF4F7" style="animation-delay:${(-i * .11).toFixed(2)}s"/>`).join('')}
+            <line data-hg="s0" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FF8FAB" stroke-width="18" stroke-linecap="round" opacity=".5" filter="url(#${u}e)"/>
+            <line data-hg="s" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFD3E2" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+            <line class="hg-flow" data-hg="s2" x1="${CX}" y1="${NECK - 6}" x2="${CX}" y2="${f1(g.p > 0 ? g.peak : FLOOR)}" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 18" opacity=".8"/>
+            <ellipse class="hg-land" data-hg="land" cx="${CX}" cy="${f1(g.p > 0 ? g.peak : FLOOR)}" rx="22" ry="7" fill="#FFC2D6" filter="url(#${u}e)"/>
+            <circle class="hg-neckglow" cx="${CX}" cy="${NECK}" r="9" fill="#FFE3EC" filter="url(#${u}e)"/>
+            <g class="hg-grains" filter="url(#${u}p)">${[[0, 3.4, 0.66, 0], [-2.5, 2.6, 0.78, 0.4], [2, 3.0, 0.7, -0.3], [-1.2, 2.2, 0.84, 0.6], [1.6, 2.8, 0.62, -0.5], [-0.6, 3.2, 0.74, 0.2], [2.6, 2.4, 0.8, -0.6], [-2, 3.0, 0.68, 0.5], [0.8, 2.6, 0.76, -0.2], [-1.8, 2.2, 0.86, 0.3], [1.2, 3.4, 0.64, -0.4], [0, 2.8, 0.72, 0.1]].map(([x, r, d, dx], i) => `<circle class="hg-grain" cx="${CX + x}" cy="${NECK}" r="${r}" fill="#FFF6F9" style="--d:${d}s;--dx:${dx * 3}px;animation-delay:${(-i * d / 12 * 5 % d).toFixed(2)}s"/>`).join('')}</g>
           </g>
           <image href="${HG}" width="420" height="700" clip-path="url(#${u}c)" style="mix-blend-mode:screen" opacity=".28"/></g>
           ${o.smile ? smile(u) : ''}
@@ -101,8 +106,10 @@
     const t = topD(g), b = botD(g), end = f1(g.p > 0 ? g.peak : FLOOR);
     [['t', t], ['tg', t], ['tc', t], ['b', b], ['bg', b]].forEach(([k, d]) => { const n = q(k); if (n) n.setAttribute('d', d); });
     ['s0', 's', 's2'].forEach(k => { const n = q(k); if (n) n.setAttribute('y2', end); });
+    const land = q('land'); if (land) land.setAttribute('cy', end);
     const sg = q('sg'); if (sg) sg.style.setProperty('--fall', `${f1(end - NECK)}px`);
-    svg.dataset.p = g.p;
+    const box = svg.parentNode; if (box && box.dataset.run) box.classList.toggle('hg-live', g.p > 0 && g.p < 1);
+    svg.dataset.p = g.p; svg._at = (typeof performance !== 'undefined' ? performance.now() : 0);
   };
   const hgFinish = (svg) => { const box = svg.parentNode; if (box && !box.classList.contains('hg-done')) { box.classList.remove('hg-live'); box.classList.add('hg-done'); } };
   /* per tick (core tickBind): glide the sand from where it is to the new level over one tick (1 s), so it never steps */
@@ -110,7 +117,12 @@
     const to = Math.max(0, Math.min(1, p || 0)), from = Number(svg.dataset.p || 0);
     svg.setAttribute('aria-label', `Hourglass, ${Math.round(to * 100)}% of the time has passed`);
     if (BG.state.reduceMotion || typeof requestAnimationFrame === 'undefined' || Math.abs(to - from) < 1e-4) { hgDraw(svg, to); if (to >= 1) hgFinish(svg); return; }
+    /* frames paused (background tab, low-power mode): no frame has drawn for a while, so draw this tick's level directly */
+    if (svg._raf && performance.now() - (svg._at || 0) > 700) { cancelAnimationFrame(svg._raf); svg._raf = 0; svg._hg = null; hgDraw(svg, to); if (to >= 1) hgFinish(svg); return; }
     svg._hg = { from, to, t0: performance.now() };
+    /* if frames are paused (background tab, low-power mode), still land on the newest level once the tick is over */
+    const mine = svg._hg;
+    setTimeout(() => { if (svg._hg !== mine) return; if (svg._raf) { cancelAnimationFrame(svg._raf); svg._raf = 0; } if (Number(svg.dataset.p) !== mine.to) { hgDraw(svg, mine.to); if (mine.to >= 1) hgFinish(svg); } }, 1150);
     if (svg._raf) return;
     const step = (now) => {
       const a = svg._hg; if (!a || !document.body.contains(svg)) { svg._raf = 0; return; }

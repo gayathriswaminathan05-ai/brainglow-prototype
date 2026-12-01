@@ -108,21 +108,29 @@
 .app[data-skin="future"] .tpk-i { color: rgba(238, 240, 248, .38); font-family: var(--display); }
 .app[data-skin="future"] .tpk-i.on { color: #fff; font-weight: 500; text-shadow: 0 0 14px rgba(255, 143, 171, .45); }
 
+.app[data-skin="future"] .bed-note .ic { color: #FFD3E2; filter: drop-shadow(0 0 12px rgba(255, 111, 142, .7)); }
+.app[data-skin="future"] .bed-note b { font-weight: 500; letter-spacing: -.02em; font-size: 20px; }
+
 /* Hourglass timer (C22): replaces the ring on the timers. The time sits on the grid floor under the glass. */
 .hg { display: grid; justify-items: center; position: relative; }
 .hg svg { display: block; overflow: visible; }
 .hg .hg-stream { opacity: 0; transition: opacity 300ms ease; }
 .hg.hg-live .hg-stream { opacity: 1; }
 .hg.hg-live .hg-flow { animation: hgfall .5s linear infinite; }
-.hg .hg-grain { opacity: 0; transform-box: view-box; }
-.hg.hg-live .hg-grain { animation: hgdrop .55s linear infinite; }
+.hg .hg-grain { opacity: 0; transform-box: fill-box; transform-origin: center; }
+/* each grain falls a little faster as it goes (gravity), drifts slightly and fades in and out, so the stream reads as glowing sand */
+.hg.hg-live .hg-grain { animation: hgdrop var(--d, .7s) cubic-bezier(.5, 0, .9, .65) infinite; }
+.hg .hg-land, .hg .hg-neckglow { opacity: 0; transition: opacity 300ms ease; }
+.hg.hg-live .hg-land { animation: hgland 1.1s ease-in-out infinite; }
+.hg.hg-live .hg-neckglow { animation: hgland 1.4s ease-in-out infinite; }
 .hg.hg-paused svg { filter: saturate(.55) brightness(.8); transition: filter 400ms ease; }
 .hg.hg-done .hg-glow { animation: hgdone 2.4s ease-in-out infinite; }
 .hg .hg-c { margin-top: 6px; display: grid; justify-items: center; text-align: center; position: relative; }
 .hg .hg-c b { font-family: var(--display); font-weight: 500; font-size: 48px; line-height: 50px; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 24px rgba(255, 190, 150, .35); }
 .hg .hg-c .t-cap { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
 @keyframes hgfall { to { stroke-dashoffset: -28; } }
-@keyframes hgdrop { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: .9; } 100% { transform: translateY(var(--fall)); opacity: 0; } }
+@keyframes hgdrop { 0% { transform: translate(0, 0) scale(.7); opacity: 0; } 10% { opacity: 1; } 85% { opacity: .95; } 100% { transform: translate(var(--dx, 0), var(--fall)) scale(1); opacity: 0; } }
+@keyframes hgland { 0%, 100% { opacity: .55; } 50% { opacity: .95; } }
 /* the smiley: hidden while the sand runs; at the end it squeezes out of the neck, floats down and bobs, with a wink */
 .hg .hg-smile, .hg .hg-neck, .hg .hg-spark, .hg .hg-burst { display: none; transform-box: fill-box; transform-origin: center; }
 .hg.hg-done .hg-smile { display: inline; animation: hgsmile 1900ms cubic-bezier(.3, .7, .3, 1) both; }
@@ -145,8 +153,9 @@
 @keyframes hgbob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-2.5px) rotate(5deg); } }
 @keyframes hgwink { 0%, 44%, 52%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.12); } }
 @keyframes hgdone { 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .hg.hg-live .hg-flow, .hg.hg-live .hg-grain { animation: none; } .hg.hg-done .hg-glow, .hg.hg-done .hg-smile, .hg.hg-done .hg-bob, .hg.hg-done .hg-wink, .hg.hg-done .hg-halo { animation: none; } .hg.hg-done .hg-neck, .hg.hg-done .hg-spark, .hg.hg-done .hg-burst { display: none; } .hg.hg-done .hg-smile { transform: scale(3.45); } }
-.app.reduce-motion .hg.hg-live .hg-flow, .app.reduce-motion .hg.hg-live .hg-grain { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hg.hg-live .hg-flow, .hg.hg-live .hg-grain, .hg.hg-live .hg-land, .hg.hg-live .hg-neckglow { animation: none; } .hg.hg-live .hg-land { opacity: .7; } .hg.hg-done .hg-glow, .hg.hg-done .hg-smile, .hg.hg-done .hg-bob, .hg.hg-done .hg-wink, .hg.hg-done .hg-halo { animation: none; } .hg.hg-done .hg-neck, .hg.hg-done .hg-spark, .hg.hg-done .hg-burst { display: none; } .hg.hg-done .hg-smile { transform: scale(3.45); } }
+.app.reduce-motion .hg.hg-live .hg-flow, .app.reduce-motion .hg.hg-live .hg-grain, .app.reduce-motion .hg.hg-live .hg-land, .app.reduce-motion .hg.hg-live .hg-neckglow { animation: none; }
+.app.reduce-motion .hg.hg-live .hg-land { opacity: .7; }
 .app.reduce-motion .hg.hg-done .hg-smile, .app.reduce-motion .hg.hg-done .hg-bob, .app.reduce-motion .hg.hg-done .hg-wink, .app.reduce-motion .hg.hg-done .hg-halo, .static .hg .hg-smile, .static .hg .hg-bob, .static .hg .hg-wink, .static .hg .hg-halo { animation: none; }
 .app.reduce-motion .hg .hg-neck, .app.reduce-motion .hg .hg-spark, .app.reduce-motion .hg .hg-burst, .static .hg .hg-neck, .static .hg .hg-spark, .static .hg .hg-burst { display: none !important; }
 .app.reduce-motion .hg.hg-done .hg-smile, .static .hg.hg-done .hg-smile { transform: scale(3.45); }

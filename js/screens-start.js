@@ -246,7 +246,7 @@
     const limited = s.blocking === 'off' ? `<div class="banner banner-glass">${A.icon('info')}<div><b>Blocking is off.</b> Your glow still counts. <button class="link" data-go="ON-09">Turn on</button></div></div>` : '';
     const ovr = s.blocking === 'override' ? `<div class="banner banner-glass">${A.icon('unlock')}<div><b>Override on</b> until 6:40 pm. Your glow is unchanged. <button class="link" data-act="endOverride">End override</button></div></div>` : '';
     const paused = s.blocking === 'paused' ? `<div class="banner banner-glass">${A.icon('pause')}<div><b>Blocking paused</b> until 9:00 am tomorrow. <button class="link" data-act="resumeBlocking">Resume now</button></div></div>` : '';
-    const sub = empty ? 'Your brain is ready to light up' : `${ui.bulbsLine(s.balance)}<span>${lit >= 45 ? 'All 45 bulbs lit' : `${lit} of 45 bulbs`}</span>`;
+    const sub = empty ? (quiet ? '' : 'Your brain is ready to light up') : `${ui.bulbsLine(s.balance)}<span>${lit >= 45 ? 'All 45 bulbs lit' : `${lit} of 45 bulbs`}</span>`; /* no invitation to act after bedtime (C36) */
     return `
       <div class="row between" style="position:absolute;top:54px;left:16px;right:12px;z-index:5"><div class="row g2">${BG.wdActive && BG.wdActive(s) ? ui.wdPill(s) : ui.statusPill(s, true) + (ui.streakChip ? ui.streakChip(s) : '')}</div>${glassBtn(A.icon('user'), 'data-go="ST-01" aria-label="Settings"')}</div>
       <div class="scroll over on-scene with-tabs stack g4" style="padding-top:104px">
@@ -254,12 +254,12 @@
         <div data-mindslot style="margin-top:${note || limited || ovr || paused ? 0 : 10}px">${ui.mind(s.balance, 300, { charging: !!s.task, dimming: !!s.unlock })}</div>
         ${ui.balance(s.balance, sub)}
         ${!empty && s.expiring.n ? `<div class="t-cap center">${s.expiring.n} min fade in ${s.expiring.label}</div>` : ''}
+        ${quiet ? `<div class="bed-note" role="status">${A.icon('moon')}<b>It\u2019s past your bedtime</b><span>Nothing to do until ${BG.t12(s.wd.end)}. Sleep well.</span></div>` : ''}
         <div class="btn-row" style="margin-top:4px">
           ${s.unlock ? ui.btn(`${s.unlock.app} · <span data-bind="unlockLeft">${BG.fmt(s.unlock.remaining)}</span>`, { kind: 'glass', go: 'UN-06', mode: 'modal' })
             : ui.btn('Use time', { kind: 'glass', go: 'UN-01', disabled: empty || s.blocking === 'off' || firm, icon: 'unlock', data: { 'data-tour': 'spend' } })}
           ${quiet ? '' : ui.btn(empty ? 'Light the first bulb' : 'Start activity', { kind: 'light', go: 'AC-01', mode: 'tab', icon: 'sparkle', data: { 'data-tour': 'earn' } })}
         </div>
-        ${quiet ? `<div class="t-cap center">It\u2019s past your bedtime. Nothing to do until ${BG.t12(s.wd.end)}.</div>` : ''}
         ${s.blocking === 'off' && !empty ? '<div class="t-cap center">Apps aren’t paused right now, so there’s nothing to unlock.</div>' : ''}
         ${firm ? `<div class="t-cap center">Firm wind-down: glow unlocks wait until ${BG.t12(s.wd.end)}. Override still works.</div>` : ''}
         <div class="glasscard stack g3">
@@ -278,7 +278,7 @@
     spec: { purpose: 'Answer at a glance: how much glow do I have, is blocking working, what is running, what can I do next.',
       layout: 'Clean sky gradient and low hills that follow the time of day (a small sun or moon, no clouds; faint stars only at night), brain floating at the top (300 pt), balance (56 pt numerals) with a glow bar, two actions in a row, a glass Today card, a horizontal row of goal cards, the override link, a floating tab bar.',
       components: ['Status pill (glass)', 'Streak chip (glass)', 'Brainglow mind (lg)', 'Balance', 'Bulb line', 'Glass button', 'Light button', 'Glass card', 'Meter', 'Category badge', 'Text button', 'Tab bar (on scene)', 'Mini bar'],
-      states: ['Default (25 min, 12 of 45 bulbs, the 13th half lit)', 'Wind-down and Buddies cards under Today (Buddies hidden under 18)', 'Wind-down on at night: "Wind-down until 6:30 am" pill (HM-01 wind-down)', 'After bedtime (C32): no Start activity button and no goal cards; one line says "It’s past your bedtime. Nothing to do until 6:30 am." Use time and Override stay', 'Fully lit (90 min): all 45 bulbs on and the brain turns pink', 'Streak shown: "9-day streak" chip beside the status pill (tap opens SK-01); hidden when turned off or before the first counted day', 'First run (dark brain)', 'Activity running (mini bar, next bulb charging)', 'Unlock running', 'Blocking off', 'Override on', 'Paused', 'Morning note'],
+      states: ['Default (25 min, 12 of 45 bulbs, the 13th half lit)', 'Wind-down and Buddies cards under Today (Buddies hidden under 18)', 'Wind-down on at night: "Wind-down until 6:30 am" pill (HM-01 wind-down)', 'After bedtime (C32, C36): no Start activity button, no goal cards and no "ready to light up" line; under the balance a clear block with a moon, "It’s past your bedtime" (19 pt) and "Nothing to do until 6:30 am. Sleep well." Use time and Override stay', 'Fully lit (90 min): all 45 bulbs on and the brain turns pink', 'Streak shown: "9-day streak" chip beside the status pill (tap opens SK-01); hidden when turned off or before the first counted day', 'First run (dark brain)', 'Activity running (mini bar, next bulb charging)', 'Unlock running', 'Blocking off', 'Override on', 'Paused', 'Morning note'],
       interactions: ['Brain floats (6 s loop); lit bulbs breathe (3.2 s). Returning from a credit, bulbs switch on one by one with a pop and the number counts up.', 'Override and How glow works open bottom sheets.'],
       a11y: 'Balance is a live region. The brain has a text label with the bulb count and minutes. All banners are status messages with an action.', responsive: 'Small phones: brain 240 pt, cards scroll sideways. Large text: buttons stack, cards become a list.' },
     render: homeBody, mount: (el) => { homeMount(el); const s = BG.state; if (s.tourPending && !s.tourDone && !el.closest('.static')) setTimeout(() => { if (document.body.contains(el)) BG.tour(el); }, s.reduceMotion ? 0 : 450); } });
