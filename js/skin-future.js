@@ -23,7 +23,7 @@
      and coral edges drains from the top with a funnel dip, a pink-white heap grows in the bottom and a thin stream falls
      between them while the timer runs. When the activity timer is done a smiley squeezes out of the neck and floats in
      the bottom bulb. p is the share of the time that has passed (0 to 1). Coordinates are in the 420 × 700 image. */
-  const HG = 'img/hourglass.webp?v=20261201110118', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
+  const HG = 'img/hourglass.webp?v=20261201114055', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
   /* the inside of the glass, right side only (mirrored about CX), traced from the render */
   const TOP_R = [[308, 148], [314, 170], [307, 190], [299, 210], [297, 230], [291, 250], [277, 270], [262, 290], [245, 310], [232, 325], [223, 335], [217, 340]];
   const BOT_R = [[217, 340], [225, 350], [240, 365], [262, 385], [282, 405], [293, 425], [297, 450], [306, 475], [316, 495], [311, 515], [300, 532]];
@@ -53,13 +53,23 @@
     <ellipse cx="-8.5" cy="-5" rx="2.6" ry="4.3" fill="#2D34E6"/><ellipse class="hg-wink" cx="8.5" cy="-5" rx="2.6" ry="4.3" fill="#2D34E6"/>
     <path d="M-13 5Q0 19 13 5" fill="none" stroke="#2D34E6" stroke-width="3.2" stroke-linecap="round"/>
   </g></g>${spark(-112, -70, 16)}${spark(118, -28, 11)}${spark(92, -104, 8)}${spark(-96, 64, 9)}</g>`;
+  /* load the glass (and the Home head) as soon as the app starts, and keep a timer's hourglass hidden until the glass is
+     fully decoded, then fade it in, so it never appears in pieces (C39) */
+  let hgReady = typeof Image === 'undefined';
+  if (!hgReady) {
+    const pre = new Image(); pre.decoding = 'async'; pre.src = HG;
+    const done = () => { if (hgReady) return; hgReady = true; document.querySelectorAll('.hg.hg-loading').forEach(n => n.classList.remove('hg-loading')); };
+    (pre.decode ? pre.decode() : Promise.reject()).then(done, () => { if (pre.complete) done(); else { pre.addEventListener('load', done); pre.addEventListener('error', done); } });
+    setTimeout(done, 4000); /* never stay hidden on a very slow connection */
+    const head = new Image(); head.src = 'img/head-future.webp?v=20261201114055';
+  }
   let hgN = 0;
   ui.hourglass = (p, inner, o) => {
     o = o || {}; const u = 'hg' + (++hgN), g = geo(p), w = o.width || BG.fit(168), h = Math.round(w * 640 / 420);
     /* "run" means the clock is running; the falling sand shows whenever it runs and there is sand left on top, even when the
        screen opened at 0:00 (C37: before, a freshly started timer never showed the stream) */
     const run = !!o.live && g.p < 1, live = run && g.p > 0;
-    return `<div class="hg${live ? ' hg-live' : ''}${o.paused ? ' hg-paused' : ''}${g.p >= 1 ? ' hg-done' : ''}${o.smile ? ' hg-smiles' : ''}"${run ? ' data-run="1"' : ''} style="--w:${w}px">
+    return `<div class="hg${hgReady ? '' : ' hg-loading'}${live ? ' hg-live' : ''}${o.paused ? ' hg-paused' : ''}${g.p >= 1 ? ' hg-done' : ''}${o.smile ? ' hg-smiles' : ''}"${run ? ' data-run="1"' : ''} style="--w:${w}px">
       <svg data-bind="${o.bind || 'hg'}" data-p="${g.p}" width="${w}" height="${h}" viewBox="0 16 420 640" role="img" aria-label="Hourglass, ${Math.round(g.p * 100)}% of the time has passed">
         <defs>
           <linearGradient id="${u}x" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".09" stop-color="#fff"/><stop offset=".91" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>

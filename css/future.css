@@ -113,7 +113,9 @@
 
 /* Hourglass timer (C22): replaces the ring on the timers. The time sits on the grid floor under the glass. */
 .hg { display: grid; justify-items: center; position: relative; }
-.hg svg { display: block; overflow: visible; }
+.hg svg { display: block; overflow: visible; transition: opacity 240ms ease; }
+.hg.hg-loading svg { opacity: 0; }
+.static .hg.hg-loading svg { opacity: 1; }
 .hg .hg-stream { opacity: 0; transition: opacity 300ms ease; }
 .hg.hg-live .hg-stream { opacity: 1; }
 .hg.hg-live .hg-flow { animation: hgfall .5s linear infinite; }
