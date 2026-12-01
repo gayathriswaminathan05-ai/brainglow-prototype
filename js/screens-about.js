@@ -86,15 +86,16 @@
       <div class="cta">${ui.btn((s.ob.when || []).length ? 'Continue' : 'Not sure, skip', { go: 'ON-21' })}</div>` });
 
   /* ---------- ON-21 Time back each day ---------- */
-  S({ id: 'ON-21', name: 'Time you want back', group: 'Onboarding', wf: 'new',
+  S({ id: 'ON-21', name: 'Screen-free time each day', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'A gentle daily goal in the person\'s own words. It becomes the plan on the next screen (how many bulbs a day it lights) and a quiet daily target. Never a limit, never a streak breaker.',
-      layout: 'Progress 8 of 13. Title and one line, four rows (30 min, 1 hour, 2 hours, 3 hours), each with what it adds up to in a year.',
+      layout: 'Progress 8 of 13. Title and one line, four rows (1 hour marked "Suggested." in plain bold text, and 3 hours saying glow stops at 2 hours a day), then one plain line on why an hour (C40) (30 min, 1 hour, 2 hours, 3 hours), each with what it adds up to in a year.',
       components: ['Top bar with progress', 'List rows (single choice)'],
       states: ['Default: 1 hour pre-selected, so Continue is ready', 'Another choice: the check moves; Continue goes to your plan'],
       interactions: ['A tap chooses (check); Continue moves on (C31).'],
-      a11y: 'Rows read as "1 hour, a proper break, every day".', responsive: 'Rows grow with text size.' },
-    render: () => `${head(8, 'How much time offline each day?', 'Your daily goal. Change it any time.')}
-        ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', 'A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Most of an evening, offline']])}
+      a11y: 'Rows read as "1 hour, suggested, a proper break, every day".', responsive: 'Rows grow with text size.' },
+    render: () => `${head(8, 'How much screen-free time do you want each day?', 'Time on offline activities, away from any screen. Your daily goal; change it any time.')}
+        ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', '<strong style="color:var(--text);font-weight:600">Suggested.</strong> A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Glow stops at 2 hours a day. The rest still counts as offline time.']])}
+        <div class="t-cap">About an hour leaves room for the 20 to 45 minutes of movement the WHO suggests, plus something calm.</div>
       </div>${next('back', 'ON-23')}` });
 
   /* ---------- ON-23 Bedtime (C32) ----------

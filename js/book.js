@@ -17,7 +17,7 @@
       ['ON-17', 'Your first name, if you like. It stays on your phone.', 'What\'s your first name?'],
       ['ON-19', 'A best guess of your daily screen time. Nobody judges.', 'Your screen time'],
       ['ON-20', 'When scrolling pulls you in most, so help comes at the right time.', 'When it pulls you in'],
-      ['ON-21', 'How much time you want back each day: a goal, not a rule.', 'Time you want back'],
+      ['ON-21', 'How much screen-free time, on offline activities, you want each day: a goal, not a rule.', 'How much screen-free time do you want each day?'],
       ['ON-22', 'Your answers become a plan: how many bulbs your daily offline time lights.', 'Your plan'],
       ['ON-07', 'A few activities to start with, picked for your goals. Keep them, or create your own.'],
       ['ON-08', 'How glow works: 2 minutes offline = 1 minute of glow.', 'How glow works'],
