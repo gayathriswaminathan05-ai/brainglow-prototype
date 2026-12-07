@@ -5,25 +5,47 @@
 
   /* ---------- ON-02 Welcome ---------- */
   S({ id: 'ON-02', name: 'Welcome', group: 'Onboarding', wf: 'ON-02', scene: 'calm', ambient: 14, light: true,
-    spec: { purpose: 'Explain Brainglow in one screen and start as a guest, with no account or payment.',
+    spec: { purpose: 'Explain Brainglow in one screen and start, with no sign-up or payment. Brainglow uses the iCloud account already on the iPhone, so there is no account to create and no Log in (decision P1, 7 Dec 2026).',
       layout: 'Full-bleed Home sky for the time of day (morning, day, evening or night) over low hills. Brain floats in the upper half (280 pt). Headline and one line of copy at 20 pt gutters; two actions pinned 34 pt above the home indicator.',
-      components: ['Brainglow mind (lg, 15 of 45 bulbs lit)', 'Primary light button', 'Text button on scene (Log in, I already have an account)'],
-      states: ['Default', 'Reduced motion: brain still, bulbs lit without the switch-on sequence'],
-      interactions: ['On load, the first 15 bulbs switch on from the centre outwards (40 ms apart) with a soft halo bloom.', 'Get started pushes the age step. Log in (top right) and "I already have an account" open Sign in (AU-02) as a modal with Apple, Google and email; signing in there lands on Home as a returning user.'],
+      components: ['Brainglow mind (lg, 15 of 45 bulbs lit)', 'Primary light button', 'Hint'],
+      states: ['Default', 'A Brainglow backup is found in iCloud (new or reset iPhone): Welcome back (ON-02-back) shows instead', 'Reduced motion: brain still, bulbs lit without the switch-on sequence'],
+      interactions: ['On load, the first 15 bulbs switch on from the centre outwards (40 ms apart) with a soft halo bloom.', 'Get started pushes the age step. There is no Log in: someone coming back on a new iPhone gets Welcome back (ON-02-back) by itself.'],
       a11y: 'Brain announced as "Brain with 15 of 45 bulbs lit, 30 minutes of glow". Headline is the first focus. Contrast of copy on sky ≥ 7:1.',
       responsive: 'On 375 × 667 the brain drops to 220 pt so both buttons stay above the fold; at the largest text size the brain shrinks first.' },
     render: () => `
       <div class="scroll over on-scene stack with-cta" style="padding-top:${BG.short() ? 84 : 110}px">
-        <div class="row between" style="position:absolute;top:56px;left:20px;right:12px"><span></span><button class="txtbtn" data-act="openLogin">Log in</button></div>
         ${ui.mind(30, 300)}
         <div class="stack g3 center" style="margin-top:22px">
           <div class="t-hero">Light up your brain</div>
           <div class="t-body-l" style="color:rgba(255,255,255,.86)">Do something offline and your bulbs light up. Each lit minute is a minute in the apps you choose.</div>
         </div>
       </div>
-      <div class="cta clear on-scene">${ui.btn('Get started', { kind: 'light', go: 'ON-03' })}<button class="txtbtn" style="align-self:center;min-height:40px" data-act="openLogin">I already have an account</button><div class="hint" style="color:rgba(255,255,255,.7);margin-top:0">Free. No account needed to start.</div></div>` });
+      <div class="cta clear on-scene">${ui.btn('Get started', { kind: 'light', go: 'ON-03' })}<div class="hint" style="color:rgba(255,255,255,.7);margin-top:0">Free. No sign-up needed.</div></div>` });
 
-  BG.actions.openLogin = () => { BG.state.auth = { email: '', err: '', sent: false }; BG.go('AU-02', 'modal', { from: 'welcome' }); };
+  /* ---------- ON-02, welcome back: a Brainglow backup was found in this person's iCloud (P1: iCloud, no sign-in) ---------- */
+  const BACK_GLOW = 50;
+  S({ id: 'ON-02-back', name: 'Welcome back', group: 'Onboarding', wf: 'ON-02', variantOf: 'ON-02', scene: 'calm', ambient: 14, light: true,
+    spec: { purpose: 'On a new or reset iPhone, bring back someone’s glow from their iCloud with no sign-in. Brainglow uses the iCloud account already on the phone.',
+      layout: 'As Welcome: the sky, the brain lit to the saved glow, "Welcome back" and one line on what comes back, then Restore my glow and Start fresh pinned above the home indicator.',
+      components: ['Brainglow mind (lg, saved glow)', 'Primary light button', 'Text button on scene', 'Confirm dialog', 'Toast'],
+      states: ['Backup found (this screen)', 'No backup, iCloud off or offline: the normal Welcome (ON-02)', 'Still checking iCloud: the normal Welcome; this screen takes over if a backup turns up within 3 s'],
+      interactions: ['On first launch the app asks CloudKit for the iCloud account status, then looks for a Brainglow profile in the private database. Nothing goes anywhere else.', 'Restore my glow brings back activities, glow history, streak, goals and settings. iPhone keeps Screen Time access and app choices on each device, so it then asks for Screen Time access and the apps to pause again, and lands on Home with a toast "Your glow is back".', 'Start fresh asks first: "Start fresh? This replaces the glow saved in your iCloud." Start fresh (red) runs the normal setup; Cancel stays here.'],
+      a11y: 'Headline is the first focus. The brain is announced with its lit bulbs. The confirm dialog is an alertdialog with focus on Cancel.',
+      responsive: 'As Welcome.' },
+    render: () => `
+      <div class="scroll over on-scene stack with-cta" style="padding-top:${BG.short() ? 84 : 110}px">
+        ${ui.mind(BACK_GLOW, 300)}
+        <div class="stack g3 center" style="margin-top:22px">
+          <div class="t-hero">Welcome back</div>
+          <div class="t-body-l" style="color:rgba(255,255,255,.86)">Your glow is saved in your iCloud. Your streak, activities and history come back on this iPhone.</div>
+        </div>
+      </div>
+      <div class="cta clear on-scene">${ui.btn('Restore my glow', { kind: 'light', act: 'restoreGo' })}<button class="txtbtn" style="align-self:center;min-height:40px" data-act="restoreFreshAsk">Start fresh</button></div>` });
+  BG.actions.restoreGo = () => { const s = BG.state; s.restored = true; s.firstRun = false; BG.go('ON-09'); };
+  BG.actions.restoreDone = () => { const s = BG.state; s.restored = false; s.firstRun = false; s.tourPending = false; BG.go('HM-01', 'fade'); BG.toast('Your glow is back'); };
+  BG.actions.restoreFreshAsk = () => BG.dialog({ title: 'Start fresh?', text: 'This replaces the glow saved in your iCloud.',
+    actions: [{ label: 'Start fresh', kind: 'danger', act: 'restoreFresh' }, { label: 'Cancel', kind: 'primary', closeSheet: true }] });
+  BG.actions.restoreFresh = () => { BG.closeSheet(true); BG.state.restored = false; BG.go('ON-03'); };
 
   /* ---------- ON-03 Your age range (Brainglow is for everyone; the range only sets defaults) ---------- */
   const AGE = [['u13', 'Under 13'], ['13-17', '13 to 17'], ['18+', '18 or older']];
@@ -55,7 +77,7 @@
     render: (s) => `${ui.topbar({ left: 'back', progress: [1, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="stack g2"><div class="t-title">Which age group are you in?</div><div class="t-cap">It sets safe defaults for you. No birthday needed.</div></div>
-        <div class="list" role="radiogroup" aria-label="Which age group are you in?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r, role: 'radio', 'aria-checked': String(s.ageChosen === r) }, trail: s.ageChosen === r ? `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff">${A.icon('check', 'sm')}</span>` : '<span style="width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong)"></span>' })).join('')}</div>
+        <div class="list" role="radiogroup" aria-label="Which age group are you in?">${AGE.map(([r, l]) => ui.row({ title: l, act: 'agePick', data: { 'data-r': r, role: 'radio', 'aria-checked': String(s.ageChosen === r) }, trail: ui.choice(s.ageChosen === r) })).join('')}</div>
       </div>
       <div class="cta">${ui.btn('Continue', { act: 'ageNext', disabled: !s.ageChosen })}</div>` });
 
@@ -68,19 +90,19 @@
       layout: 'Calm sky (no sun or moon). Back (glass) top left. Brain (190 pt), title and one line, then "Ask a parent to approve" and "I picked the wrong range" pinned. No extra cards.',
       components: ['Scene', 'Brainglow mind', 'Light button', 'Text button', 'System alert (Family Sharing approval)'],
       states: ['Default', 'Waiting for the parent: the system asks for the parent’s Apple Account password on this iPhone', 'Approved: toast and continue to Your data, plainly, where the parent agrees to the terms', 'Not in Family Sharing: "Ask a parent to set up Family Sharing first" with a help link', 'Android: Google Family Link approval'],
-      interactions: ['The button asks iPhone for Screen Time access with child authorisation (FamilyControls .child); iOS shows the parent approval.', 'For under-13s Brainglow has no account, buddies, analytics or crash reports, and sends nothing to our servers (COPPA).', '"I picked the wrong range" goes back to the age step.'],
+      interactions: ['The button asks iPhone for Screen Time access with child authorisation (FamilyControls .child); iOS shows the parent approval.', 'For under-13s Brainglow has no account, buddies, analytics or crash reports, and sends nothing to our servers (COPPA).', 'iPhone’s child authorisation stops the child deleting Brainglow without the parent; the screen says so, so parents know before they approve (C42).', '"I picked the wrong range" goes back to the age step.'],
       a11y: 'Headline is the first focus. Promises are a list.',
       responsive: 'The brain shrinks first on small phones; buttons stay pinned.' },
     render: () => `${ui.topbar({ left: 'back', clear: true, glass: true })}
       <div class="scroll over on-scene stack g4 with-cta" style="padding-top:${BG.short() ? 84 : 100}px">
         ${ui.mind(20, 190)}
-        <div class="stack g2 center"><div class="t-title">Let’s set this up with a parent</div><div class="t-body" style="color:rgba(255,255,255,.86)">${BG.isAndroid() ? 'A parent approves it once in Google Family Link. Nothing you do leaves this phone.' : 'A parent or guardian in your Family Sharing group approves it once. Nothing you do leaves this iPhone.'}</div></div>
+        <div class="stack g2 center"><div class="t-title">Let’s set this up with a parent</div><div class="t-body" style="color:rgba(255,255,255,.86)">${BG.isAndroid() ? 'A parent approves it once in Google Family Link. Nothing you do leaves this phone.' : 'A parent or guardian in your Family Sharing group approves it once. Nothing you do leaves this iPhone.'}</div>${BG.isAndroid() ? '' : '<div class="t-cap" style="color:rgba(255,255,255,.78)">Once a parent approves, only they can delete Brainglow from this iPhone.</div>'}</div>
       </div>
       <div class="cta clear">${ui.btn('Ask a parent to approve', { kind: 'light', act: 'parentAsk', icon: 'users' })}<button class="btn btn-ghost" style="align-self:center;color:#fff" data-back>I picked the wrong range</button></div>` });
 
   /* ---------- ON-05 Consent ---------- */
   S({ id: 'ON-05', name: 'Your data, plainly', group: 'Onboarding', wf: 'ON-05',
-    spec: { purpose: 'Get consent to the terms and privacy policy, with optional analytics kept separate and off by default.',
+    spec: { purpose: 'Get consent to the terms and privacy policy, with optional usage stats and crash reports kept separate and off by default (C42).',
       layout: 'Progress 2 of 8. Title, a card of four plain promises, two toggle rows, pinned primary button with a hint while disabled.',
       components: ['Top bar with progress', 'List row', 'Toggle row', 'Primary button', 'Hint text'],
       states: ['Button disabled until the terms toggle is on', 'Enabled'],
@@ -95,10 +117,12 @@
           <div class="row g3"><span class="grow t-body">${s.ageRange === 'u13' ? 'My parent or guardian agrees to the' : 'I agree to the'} <button style="text-decoration:underline;font:inherit;color:inherit" data-sheet="legalDoc" data-p="terms">terms</button> and <button style="text-decoration:underline;font:inherit;color:inherit" data-sheet="legalDoc" data-p="privacy">privacy policy</button></span>${ui.toggle(s.ob.consent, { set: `ob.consent:${!s.ob.consent}`, label: 'Agree to terms' })}</div>
           <div class="divider"></div>
           ${kid ? '<div class="row g3"><span class="grow t-body">Usage stats stay off<br><span class="t-cap">Under 18, Brainglow sends no usage stats or crash reports.</span></span></div>'
-            : `<div class="row g3"><span class="grow t-body">Share anonymous usage stats<br><span class="t-cap">Optional. Helps us improve.</span></span>${ui.toggle(s.ob.analytics, { set: `ob.analytics:${!s.ob.analytics}`, label: 'Share usage stats' })}</div>`}
+            : `<div class="row g3"><span class="grow t-body">Share anonymous usage stats and crash reports<br><span class="t-cap">Optional. Helps us fix bugs. Never your activities or apps.</span></span>${ui.toggle(s.ob.analytics, { act: 'obShare', label: 'Share anonymous usage stats and crash reports' })}</div>`}
         </div>
       </div>
       <div class="cta">${ui.btn('Agree and continue', { go: 'ON-17', disabled: !s.ob.consent })}${s.ob.consent ? '' : '<div class="hint">Turn on the first switch to continue</div>'}</div>`; } });
+
+  BG.actions.obShare = () => { const s = BG.state, v = !s.ob.analytics; s.ob.analytics = v; s.priv.crash = v; BG.refresh(); };
 
   /* ---------- ON-06 Goals ---------- */
   BG.actions.obGoal = (el, d) => { const g = BG.state.ob.goals; const i = g.indexOf(d.id); i >= 0 ? g.splice(i, 1) : g.push(d.id); BG.state.goals = g.slice(); BG.refresh(); };
@@ -158,18 +182,18 @@
   BG.actions.permDeny = () => { BG.closeSheet(true); BG.state.blocking = 'off'; BG.go('ON-10'); };
   S({ id: 'ON-09', name: 'Allow Screen Time access', group: 'Onboarding', wf: 'ON-09',
     spec: { purpose: 'Explain why Brainglow needs Screen Time access before the system prompt (FR-02, U1).',
-      layout: 'Progress 6 of 8. Title, three reason rows, an illustration of the system prompt with a pointer, primary and text button.',
-      components: ['List row', 'System prompt illustration', 'Primary button', 'Text button', 'System alert (native)'],
-      states: ['Default', 'Waiting for system result (button spinner)', 'Granted → app picker', 'Denied → limited mode'],
-      interactions: ['Continue shows the native iOS alert; in the prototype it is simulated. Android shows two steps (usage access, then accessibility).'],
-      a11y: 'Reasons read as a list. The pointer illustration is decorative.', responsive: 'Illustration hides on small phones at large text.' },
+      layout: 'Progress 11 of 13. Title, one line, three reason rows, one pinned Continue. No "Not now" and no picture of Apple’s alert: App Review (5.1.1(iv)) rejects pre-prompts that can be skipped or that point at the system button (C42).',
+      components: ['List row', 'Primary button', 'System alert (native)'],
+      states: ['Default', 'Waiting for system result (button spinner)', 'Granted → app picker', 'Denied (Don’t Allow on Apple’s alert) → limited mode'],
+      interactions: ['Continue always shows the native iOS alert; in the prototype it is simulated. Saying no happens only on Apple’s alert, which leads to Limited mode. Android shows two steps (usage access, then accessibility).'],
+      a11y: 'Reasons read as a list.', responsive: 'Rows grow with text; the button stays pinned.' },
     render: (s) => `${ui.topbar({ left: 'back', progress: [11, 13] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px">
         <div class="t-title">Let Brainglow pause your apps</div><div class="t-cap">To pause the apps you choose, ${BG.isAndroid() ? 'Android' : 'iPhone'} needs your permission.</div>${BG.isAndroid() ? '<div class="t-cap">Android asks for two permissions in Settings: usage access and display over other apps.</div>' : ''}
         <div class="list plain">${ui.row({ lead: A.icon('lock'), title: 'How we use it', sub: 'Pause the apps you pick until you spend your glow' })}${ui.row({ lead: A.icon('eye'), title: 'What we never see', sub: 'Messages, browsing or which apps you open' })}${ui.row({ lead: A.icon('hand'), title: "You're in control", sub: 'Turn it off any time in Settings' })}</div>
-        ${BG.isAndroid() ? `<div class="card flat stack g2" style="padding:14px 16px;background:var(--surface-2);font-family:var(--sys)" aria-hidden="true"><div style="font-size:12px;color:var(--text-3)">Settings › Usage access</div><div class="row between"><span class="row g2"><span style="width:28px;height:28px;border-radius:8px;background:#1B2340;display:grid;place-items:center;overflow:hidden">${A.mind({ minutes: 50, size: 28, still: true })}</span><b style="font-weight:600;font-size:15px">Brainglow</b></span><span style="width:40px;height:24px;border-radius:12px;background:var(--primary);position:relative;box-shadow:0 0 0 3px var(--amber)"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span></div><div style="font-size:13px;color:var(--text-2)">Permit usage access</div></div>` : `<div class="card flat center stack g2" style="padding:18px 22px;background:var(--surface-2)"><div style="font-family:var(--sys);font-weight:600;font-size:14px">“Brainglow” Would Like to Access Screen Time</div><div class="row g2" style="justify-content:center;font-family:var(--sys);font-size:14px"><span style="flex:1;padding:8px;border-radius:10px;box-shadow:0 0 0 3px var(--amber);color:#007AFF">Continue</span><span style="flex:1;padding:8px;color:var(--text-3)">Don’t Allow</span></div><div class="t-cap">Tap Continue on the next screen</div>`}</div>
+        ${BG.isAndroid() ? `<div class="card flat stack g2" style="padding:14px 16px;background:var(--surface-2);font-family:var(--sys)" aria-hidden="true"><div style="font-size:12px;color:var(--text-3)">Settings › Usage access</div><div class="row between"><span class="row g2"><span style="width:28px;height:28px;border-radius:8px;background:#1B2340;display:grid;place-items:center;overflow:hidden">${A.mind({ minutes: 50, size: 28, still: true })}</span><b style="font-weight:600;font-size:15px">Brainglow</b></span><span style="width:40px;height:24px;border-radius:12px;background:var(--primary);position:relative;box-shadow:0 0 0 3px var(--amber)"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span></div><div style="font-size:13px;color:var(--text-2)">Permit usage access</div></div>` : ''}
       </div>
-      <div class="cta">${ui.btn('Continue', { act: 'askPermission' })}<button class="btn btn-ghost" style="align-self:center" data-act="permDeny">Not now</button></div>` });
+      <div class="cta">${ui.btn('Continue', { act: 'askPermission' })}</div>` });
 
   /* ---------- ON-10 Limited mode ---------- */
   S({ id: 'ON-10', name: 'Limited mode', group: 'Onboarding', wf: 'ON-10',
@@ -189,7 +213,7 @@
   BG.actions.pickDone = () => { BG.state.restricted = BG.state.ob.apps.slice(); BG.closeSheet(); setTimeout(BG.refresh, 250); };
   BG.sheet('picker', (s) => `<div class="row between" style="margin-bottom:6px"><button class="txtbtn" data-close-sheet>Cancel</button><b>Choose apps</b><button class="txtbtn" data-act="pickDone">Done</button></div>
       <div class="t-cap" style="margin-bottom:10px">${BG.isAndroid() ? 'Choose the apps to pause.' : 'System picker (iOS shows its own).'} Apps you pick stay paused until you spend glow.</div>
-      <div class="list">${['Instagram', 'YouTube', 'Reddit', 'X', 'Snapchat', 'Games'].map(a => { const on = s.ob.apps.includes(a); return `<button class="lrow" data-act="pickApp" data-app="${a}"><span class="lead">${A.app(a, { sm: true })}</span><span class="tx"><b>${a}</b></span><span class="tile ${on ? 'on' : ''}" style="all:unset"><span style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;${on ? 'background:var(--primary);color:#fff' : 'box-shadow:inset 0 0 0 2px var(--line-strong)'}">${on ? A.icon('check', 'sm') : ''}</span></span></button>`; }).join('')}</div>`);
+      <div class="list">${['Instagram', 'YouTube', 'Reddit', 'X', 'Snapchat', 'Games'].map(a => { const on = s.ob.apps.includes(a); return `<button class="lrow" data-act="pickApp" data-app="${a}" role="checkbox" aria-checked="${on}"><span class="lead">${A.app(a, { sm: true })}</span><span class="tx"><b>${a}</b></span>${ui.choice(on)}</button>`; }).join('')}</div>`);
   S({ id: 'ON-11', name: 'Choose distracting apps', group: 'Onboarding', wf: 'ON-11',
     spec: { purpose: 'Pick the apps that wait for your glow.', layout: 'Progress 7 of 8. Title, picker button, a card summarising the chosen apps as icons with lock badges.',
       components: ['Secondary button', 'App icon (locked)', 'Bottom sheet (picker)', 'Primary button'], states: ['None chosen: Continue disabled, Skip available', 'Apps chosen'],
@@ -204,7 +228,7 @@
 
   /* ---------- ON-12 Essentials ---------- */
   S({ id: 'ON-12', name: 'These always stay open', group: 'Onboarding', wf: 'ON-12',
-    spec: { purpose: 'Make sure calls, messages, emergency, maps, banking, work and accessibility tools stay open.',
+    spec: { purpose: 'Make sure calls, messages, emergency and maps stay open, plus any apps the person adds (banking, work, accessibility tools). Never promise more than this in store copy (rule 2.3.14, C42).',
       layout: 'Progress 8 of 8. Locked rows for system essentials, user additions, an info banner if an app was in both lists.',
       components: ['List row (locked)', 'App icon', 'Secondary button', 'Banner (info)', 'Primary button'], states: ['Default', 'Overlap banner'],
       interactions: ['Add apps opens the system picker. Essential always wins over restricted.'], a11y: 'Locked rows say "Always open".', responsive: 'Rows grow with text.' },
@@ -219,21 +243,25 @@
 
   /* ---------- ON-13 Setting up ---------- */
   S({ id: 'ON-13', name: 'Setting up blocking', group: 'Onboarding', wf: 'ON-13',
-    spec: { purpose: 'Apply restrictions and confirm they work before saying blocking is on.', layout: 'Centred steps (28 pt markers), then the result in place.',
-      components: ['Vertical steps', 'Status pill', 'Brainglow mind (empty)', 'Primary button'], states: ['Applying', 'Ready', 'Could not confirm (degraded)'],
+    spec: { purpose: 'Apply restrictions and confirm they work before saying blocking is on, then give the one-time welcome glow (10 min, L11) so anyone, an App Reviewer included, can try an unlock straight away.', layout: 'Centred steps (28 pt markers), then the result in place: the brain with 5 bulbs lit and one line about the 10 free minutes.',
+      components: ['Vertical steps', 'Status pill', 'Brainglow mind (empty)', 'Primary button'], states: ['Applying', 'Ready', 'Ready after Welcome back: "Your glow is back", no welcome glow, Continue goes to Home', 'Could not confirm (degraded)'],
       interactions: ['Each step ticks as the device confirms (marker springs to filled). Never claims success without confirmation.'], a11y: 'Step changes are announced politely.', responsive: 'Single column.' },
     render: (s, p) => p.ready ? `
       <div class="scroll stack g5 center" style="padding-top:150px;align-items:center">
         <span class="pill pill-on"><span class="dot"></span>Blocking on</span>
-        ${ui.mind(0, 220, { float: false })}
+        ${ui.mind(s.restored ? s.balance : BG.WELCOME_GLOW, 220, { float: false })}
         <div class="t-title">${s.restricted.length} apps now wait for your glow</div>
-        <div class="t-cap">Your brain is dark for now. Do something offline to light the first bulb.</div>
-      </div><div class="cta">${ui.btn('Continue', { go: 'ON-14', act: 'firstRun' })}</div>` : `
+        <div class="t-cap">${s.restored ? 'Your glow is back. Do something offline to light more.' : `Here are ${BG.WELCOME_GLOW} free minutes of glow to try an unlock. Do something offline to light more.`}</div>
+      </div><div class="cta">${s.restored ? ui.btn('Continue', { act: 'restoreDone' }) : ui.btn('Continue', { go: 'ON-14', act: 'firstRun' })}</div>` : `
       <div class="scroll stack g6" style="padding-top:220px;align-items:center">
         <div class="steps" id="setupSteps">${['Saving your choices', 'Pausing your apps', 'Checking it works'].map((t, i) => `<div class="st ${i === 0 ? 'now' : ''}"><i>${A.icon('check', 'sm')}</i>${t}</div>`).join('')}</div>
         <div class="t-cap">This takes a few seconds.</div></div>`,
     mount: (el, s, p) => { if (p.ready) return; const st = el.querySelectorAll('.st'); let i = 0; const step = () => { if (!document.body.contains(el)) return; st[i].classList.remove('now'); st[i].classList.add('done'); i++; if (i < st.length) { st[i].classList.add('now'); setTimeout(step, 750); } else setTimeout(() => BG.go('ON-13', 'replace', { ready: true }), 450); }; setTimeout(step, 750); } });
-  BG.actions.firstRun = () => { Object.assign(BG.state, { balance: 0, todayEarned: 0, todaySpent: 0, firstRun: true, ledger: [] }); };
+  /* welcome glow (L11, C42): 10 free minutes once, at the end of set-up, so an unlock can be tried before any activity.
+     It doesn't count toward the daily earning limit (todayEarned stays 0) and fades after 24 hours like any glow. */
+  BG.WELCOME_GLOW = 10;
+  BG.welcomeLedger = () => { const d = new Date(), h = d.getHours(); return [{ t: `Today, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`, what: 'Welcome glow', d: BG.WELCOME_GLOW, kind: 'gift', local: true }]; };
+  BG.actions.firstRun = () => { Object.assign(BG.state, { balance: BG.WELCOME_GLOW, todayEarned: 0, todaySpent: 0, firstRun: true, ledger: BG.welcomeLedger() }); };
 
   /* ---------- HM-01 Home ---------- */
   function homeBody(s) {
@@ -246,14 +274,15 @@
     const limited = s.blocking === 'off' ? `<div class="banner banner-glass">${A.icon('info')}<div><b>Blocking is off.</b> Your glow still counts. <button class="link" data-go="ON-09">Turn on</button></div></div>` : '';
     const ovr = s.blocking === 'override' ? `<div class="banner banner-glass">${A.icon('unlock')}<div><b>Override on</b> until 6:40 pm. Your glow is unchanged. <button class="link" data-act="endOverride">End override</button></div></div>` : '';
     const paused = s.blocking === 'paused' ? `<div class="banner banner-glass">${A.icon('pause')}<div><b>Blocking paused</b> until 9:00 am tomorrow. <button class="link" data-act="resumeBlocking">Resume now</button></div></div>` : '';
-    const sub = empty ? (quiet ? '' : 'Your brain is ready to light up') : `${ui.bulbsLine(s.balance)}<span>${lit >= 45 ? 'All 45 bulbs lit' : `${lit} of 45 bulbs`}</span>`; /* no invitation to act after bedtime (C36) */
+    const welcome = s.firstRun && s.ledger.length && s.ledger.every(l => l.kind === 'gift'); /* welcome glow only, nothing earned yet (L11, C42) */
+    const sub = empty ? (quiet ? '' : 'Your brain is ready to light up') : welcome ? `Here are ${s.balance} free minutes to try an unlock` : `${ui.bulbsLine(s.balance)}<span>${lit >= 45 ? 'All 45 bulbs lit' : `${lit} of 45 bulbs`}</span>`; /* no invitation to act after bedtime (C36) */
     return `
       <div class="row between" style="position:absolute;top:54px;left:16px;right:12px;z-index:5"><div class="row g2">${BG.wdActive && BG.wdActive(s) ? ui.wdPill(s) : ui.statusPill(s, true) + (ui.streakChip ? ui.streakChip(s) : '')}</div>${glassBtn(A.icon('user'), 'data-go="ST-01" aria-label="Settings"')}</div>
       <div class="scroll over on-scene with-tabs stack g4" style="padding-top:104px">
         ${note}${limited}${ovr}${paused}
         <div data-mindslot style="margin-top:${note || limited || ovr || paused ? 0 : 10}px">${ui.mind(s.balance, 300, { charging: !!s.task, dimming: !!s.unlock })}</div>
         ${ui.balance(s.balance, sub)}
-        ${!empty && s.expiring.n ? `<div class="t-cap center">${s.expiring.n} min fade in ${s.expiring.label}</div>` : ''}
+        ${!empty && !welcome && s.expiring.n ? `<div class="t-cap center">${s.expiring.n} min fade in ${s.expiring.label}</div>` : ''}
         ${quiet ? `<div class="bed-note" role="status">${A.icon('moon')}<b>It\u2019s past your bedtime</b><span>Nothing to do until ${BG.t12(s.wd.end)}. Sleep well.</span></div>` : ''}
         <div class="btn-row" style="margin-top:4px">
           ${s.unlock ? ui.btn(`${s.unlock.app} · <span data-bind="unlockLeft">${BG.fmt(s.unlock.remaining)}</span>`, { kind: 'glass', go: 'UN-06', mode: 'modal' })
@@ -343,10 +372,10 @@
       a11y: 'A modal dialog labelled "Home tour"; focus moves to Next on each step; "1 of 5" is read with the title. Skip tour is always reachable.',
       responsive: 'The card sits below the spotlight in the top half and above it in the bottom half, always inside the screen.' },
     render: (s) => homeBody(s) + `<div class="tour" aria-hidden="true"><div class="tour-hole" style="left:22px;top:104px;width:322px;height:278px;border-radius:50%"></div><div class="tour-slot">${tourCard(0, 5, TOUR[0][1], TOUR[0][2]).replace('class="tour-card"', 'class="tour-card" style="top:396px"')}</div></div>` });
-  S({ id: 'HM-02', name: 'Home, first run', group: 'Home', wf: 'HM-02', tab: 0, scene: 'deep', ambient: 10, light: true, demo: { balance: 0, todayEarned: 0, todaySpent: 0, firstRun: true },
-    spec: { purpose: 'Get a new person to their first lit bulb.', layout: 'Same frame as Home with a dark brain, "Your brain is ready to light up", Use time disabled until there is glow.',
-      components: ['Brainglow mind (dark)', 'Light button', 'Glass button (disabled)', 'Glass card', 'Tab bar'], states: ['Default'],
-      interactions: ['Brain still floats; no bulbs breathe. The primary action reads "Light the first bulb".'], a11y: 'Disabled Use time explains itself via the subtitle.', responsive: 'As Home.' },
+  S({ id: 'HM-02', name: 'Home, first run', group: 'Home', wf: 'HM-02', tab: 0, scene: 'deep', ambient: 10, light: true, demo: { balance: 10, todayEarned: 0, todaySpent: 0, firstRun: true, ledger: [{ t: 'Today, 6:05 pm', what: 'Welcome glow', d: 10, kind: 'gift', local: true }] },
+    spec: { purpose: 'Let a new person try an unlock straight away with the welcome glow, then get them to their first earned bulb (L11, C42).', layout: 'Same frame as Home with 5 bulbs lit, "10 min" and "Here are 10 free minutes to try an unlock". Use time and Start activity side by side, both enabled.',
+      components: ['Brainglow mind', 'Light button', 'Glass button', 'Glass card', 'Tab bar'], states: ['Default: welcome glow only', 'After the welcome glow is used or fades with nothing earned: dark brain, "Your brain is ready to light up", Use time disabled, primary "Light the first bulb"', 'After the first activity: normal Home'],
+      interactions: ['Use time opens the unlock flow (UN-01) with the 10 minutes. The welcome glow is given once per install, doesn’t count toward the daily earning limit and fades after 24 hours like any glow.'], a11y: 'The balance reads "10 minutes of glow, a welcome gift".', responsive: 'As Home.' },
     render: homeBody });
   S({ id: 'HM-01-wd', name: 'Home, wind-down on', group: 'Home', wf: 'new', variantOf: 'HM-01', tab: 0, scene: 'deep', ambient: 16, light: true, demo: { wd: { on: true, active: true } },
     spec: { purpose: 'At night with wind-down on, Home says so at the top and keeps everything else the same.',

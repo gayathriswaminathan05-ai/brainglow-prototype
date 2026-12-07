@@ -210,17 +210,19 @@ button.lrow:active { background: var(--surface-2); }
 .toggle.on { background: var(--primary); }
 .toggle.on::after { transform: translateX(20px); }
 
-/* inputs */
-.field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: 13px; font-weight: 600; color: var(--text-2); }
-.field .box { min-height: 52px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); display: flex; align-items: center; gap: 10px; padding: 0 14px; transition: box-shadow var(--t-fade); }
+/* inputs. C44: a clear edge (3:1 or more against the screen), 17px text, a placeholder and help text at 4.5:1 or more */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field label { font-size: 14px; font-weight: 600; color: var(--text-2); }
+.field .opt { font-weight: 400; color: var(--text-2); }
+.field .box { min-height: 54px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--field-line, var(--text-3)); display: flex; align-items: center; gap: 10px; padding: 0 16px; transition: box-shadow var(--t-fade), background var(--t-fade); }
 .field .box:focus-within { box-shadow: inset 0 0 0 2px var(--primary), 0 0 0 4px var(--primary-soft); }
-.field input { border: 0; outline: 0; background: none; font: inherit; font-size: 16px; color: var(--text); flex: 1; min-width: 0; height: 50px; }
-.field .help { font-size: 12.5px; color: var(--text-3); }
+.field input { border: 0; outline: 0; background: none; font: inherit; font-size: 17px; font-weight: 500; color: var(--text); caret-color: var(--primary); flex: 1; min-width: 0; height: 52px; }
+.field input::placeholder { color: var(--text-2); font-weight: 400; opacity: 1; }
+.field .help { font-size: 13px; line-height: 18px; color: var(--text-2); }
 .field.bad .box, .field.bad .box:focus-within { box-shadow: inset 0 0 0 2px var(--error); }
 .field.bad .help { color: var(--error); font-weight: 600; }
-.field .count { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
-.otp { display: flex; gap: 8px; } .otp i { flex: 1; height: 56px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
+.field .count { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+.otp { display: flex; gap: 8px; } .otp i { flex: 1; height: 56px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--field-line, var(--text-3)); }
 
 /* segmented */
 .seg { display: flex; padding: 4px; border-radius: 14px; background: var(--surface-3); gap: 4px; }
@@ -234,10 +236,13 @@ button.lrow:active { background: var(--surface-2); }
 .tile:active { transform: scale(.97); }
 .tile .ti { width: 40px; height: 40px; }
 .tile b { font-weight: 600; font-size: 15px; line-height: 19px; }
-.tile .ck { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: grid; place-items: center; color: transparent; transition: all var(--t-fade); }
+/* the one selection mark (C43, ui.choice): goal tiles, choice rows and the app picker all use it. Not chosen: a clear 2 pt ring
+   (--ring-off, easy to see on any surface). Chosen: filled with the accent, with the tick in --on-primary. */
+.ck { width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center; color: transparent; box-shadow: inset 0 0 0 2px var(--ring-off, var(--text-3)); transition: all var(--t-fade); }
+.ck.on, .tile.on .ck { background: var(--primary); box-shadow: none; color: var(--on-primary); }
+.tile .ck { position: absolute; top: 12px; right: 12px; }
 .tile.on { box-shadow: inset 0 0 0 2.5px var(--primary); background: var(--spruce-50); }
 .app[data-theme="dark"] .tile.on { background: var(--primary-soft); }
-.tile.on .ck { background: var(--primary); box-shadow: none; color: var(--on-primary); }
 
 /* banner */
 .banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-lg); font-size: 14px; line-height: 20px; }
@@ -490,9 +495,9 @@ button.lrow:active { background: var(--surface-2); }
 .pf-btn.on { background: #fff; color: var(--spruce); box-shadow: none; }
 .pf-btn .ic { width: 15px; height: 15px; }
 .pf-thumb { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); flex: none; }
-.pf-input { width: 100%; height: 44px; border-radius: 12px; padding: 0 12px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); color: #fff; font: inherit; font-size: 15px; }
-.pf-input::placeholder { color: rgba(255, 255, 255, .62); }
-.pf-input:focus { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); }
+.pf-input { width: 100%; height: 48px; border-radius: 12px; padding: 0 14px; background: rgba(255, 255, 255, .12); border: 1.5px solid rgba(255, 255, 255, .45); color: #fff; font: inherit; font-size: 17px; font-weight: 500; caret-color: #fff; } /* C44 */
+.pf-input::placeholder { color: rgba(255, 255, 255, .74); font-weight: 400; opacity: 1; }
+.pf-input:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .18); }
 .cam { position: relative; aspect-ratio: 4 / 3; max-width: 100%; border-radius: 18px; overflow: hidden; background: #0E1726; }
 .cam .scene svg { width: 100%; height: 100%; }
 .cam .cc { position: absolute; width: 26px; height: 26px; border: 3px solid #fff; opacity: .9; }

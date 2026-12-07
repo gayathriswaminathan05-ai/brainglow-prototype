@@ -117,32 +117,37 @@
   /* ---------- ON-16 Plus, if you like: one honest, skippable offer at the very end of onboarding ---------- */
   BG.actions.obPlus = () => { BG.state.tourPending = true; BG.state.sel.plan = 'year'; BG.openSheet('plusStore'); };
   BG.actions.obFree = () => { BG.state.tourPending = true; BG.go('HM-01', 'fade'); };
-  const LINKST = 'text-decoration:underline;font-weight:600;color:#fff';
   S({ id: 'ON-16', name: 'Plus, if you like', group: 'Onboarding', wf: 'new', scene: 'calm', ambient: 12, light: true,
-    spec: { purpose: 'Mention Brainglow Plus once, honestly, at the end of set-up, with "Continue free" as an equal choice. The free app is complete; Plus is extra detail and looks.',
-      layout: 'Home sky for the time of day. Brain (96 pt), the title "Plus, if you like" (no badge: the title already says it is optional) and "Brainglow is free. Plus adds insights and brain styles." A glass card lists what Plus adds and what is always free. Pinned: the price line, two full-width buttons of the same size ("Try Plus free for 7 days" and "Continue free") and the renewal terms with Terms of Use and Privacy Policy links.',
-      components: ['Scene (Home sky)', 'Brainglow mind', 'Glass card', 'Check list', 'Light button', 'Glass button', 'Bottom sheet (App Store, legal)'],
-      states: [`Default: yearly trial, "Free for ${BG.plus.days()}, then ${BG.PLUS.yearly} a year"`, `Trial already used on this Apple Account: "Get Plus for ${BG.PLUS.yearly} a year"`, 'Under 13: skipped; onboarding goes straight to Home', 'Purchase confirmed: Free trial started (ST-18) with "Go to Home"'],
-      interactions: ['"Try Plus free" opens the Apple purchase sheet (ST-16) for the yearly plan. "Continue free" goes to Home. Both are the same size and both are one tap.', 'No countdown, no fake discount, no "are you sure?" and no exit offer. It is never shown again during onboarding; Plus stays in Settings and Insights.'],
-      a11y: 'The two buttons say exactly what they do. The price line is text above the buttons, read before them.',
-      responsive: 'The brain hides first on short screens; the card scrolls under the pinned buttons with room to spare (240 pt).' },
+    spec: { purpose: 'Mention Brainglow Plus once, honestly, at the end of set-up, with "Continue free" as an equal choice. The free app is complete; Plus is extra detail and looks. Meets App Store rule 3.1.2 on this screen, not just in Settings (C42).',
+      layout: `Home sky for the time of day. Brain (96 pt), the title "Plus, if you like" and "Brainglow is free. Plus adds deeper insights." A glass card lists what Plus adds and what is always free. Pinned: the price that will be charged as the largest price text (22 pt, "${BG.PLUS.yearly} a year"), the trial and per-month figure under it in small type, two full-width buttons of the same size ("Start free trial" and "Continue free"), a row of Restore purchases, Terms of Use and Privacy Policy (44 pt tap targets), and the renewal terms at 13 pt.`,
+      components: ['Scene (Home sky)', 'Brainglow mind', 'Glass card', 'Check list', 'Light button', 'Glass button', 'Text buttons (Restore, Terms, Privacy)', 'Bottom sheet (App Store, legal)'],
+      states: [`Default: yearly trial, "${BG.PLUS.yearly} a year" large, "after a ${BG.PLUS.trialDays}-day free trial" small`, `Trial already used on this Apple Account: "${BG.PLUS.yearly} a year" and "Subscribe for ${BG.PLUS.yearly} a year"`, 'Skipped: under 13, already subscribed (Plus or a trial on this Apple Account), or purchases not allowed on this iPhone (AppStore.canMakePayments is false, for example Screen Time content limits). Onboarding goes straight to Home', 'Restore finds Plus: toast "Plus restored" and go Home', 'Purchase confirmed: Free trial started (ST-18) with "Go to Home"'],
+      interactions: ['"Start free trial" opens the Apple purchase sheet (ST-16) for the yearly plan. "Continue free" goes to Home. Both are the same size and both are one tap.', 'No countdown, no fake discount, no "are you sure?" and no exit offer. It is never shown again during onboarding; Plus stays in Settings and Insights.'],
+      a11y: `The price block is read before the buttons: "${BG.PLUS.yearly} a year, after a ${BG.PLUS.trialDays}-day free trial". The two buttons say exactly what they do.`,
+      responsive: 'The brain hides first on short screens; the card scrolls under the pinned block with room to spare (380 pt).' },
     render: (s) => { const P = BG.PLUS, tr = BG.plus.hasTrial(true);
-      return `<div class="scroll over on-scene stack g3" style="padding-top:${BG.short() ? 70 : 88}px;padding-bottom:290px">
+      const LK = 'text-decoration:underline;font-weight:600;color:#fff;min-height:44px;padding:0 5px;font-size:13px;white-space:nowrap';
+      return `<div class="scroll over on-scene stack g3" style="padding-top:${BG.short() ? 70 : 88}px;padding-bottom:380px">
         ${BG.short() ? '' : ui.mind(Math.max(s.balance, 12), 96)}
-        <div class="stack g2 center" style="align-items:center"><div class="t-title">Plus, if you like</div><div class="t-body" style="color:rgba(255,255,255,.86)">Brainglow is free. Plus adds insights and brain styles.</div></div>
+        <div class="stack g2 center" style="align-items:center"><div class="t-title">Plus, if you like</div><div class="t-body" style="color:rgba(255,255,255,.86)">Brainglow is free. Plus adds deeper insights.</div></div>
         <div class="glasscard stack g3">
           <span class="t-micro">Plus adds</span>
-          ${['Offline baseline and monthly trends', 'Monthly insight reports', 'Brain styles and calm timer scenes'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
+          ${(BG.REEL ? ['Offline trends and monthly reports', 'A reel of every perfect week', 'Calm timer scenes and widget styles'] : ['Offline trends and monthly reports', 'Calm timer scenes', 'More widget styles']).map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
           <div style="height:1px;background:rgba(255,255,255,.22)"></div>
-          <span class="t-cap"><b style="color:#fff">Always free:</b> every activity, lighting bulbs, unlocking apps, wind-down, streaks and Override.</span>
+          <span class="t-cap"><b style="color:#fff">Always free:</b> every activity, lighting bulbs, unlocking apps, wind-down, streaks, brain styles and Override.</span>
         </div>
       </div>
       <div class="cta clear on16-cta">
-        <div class="t-cap center" style="color:#fff">${tr ? `Free for ${BG.plus.days()}, then ${P.yearly} a year (≈ ${P.yearlyPerMonth} a month). Monthly is ${P.monthly}, with no trial.` : `${P.yearly} a year (≈ ${P.yearlyPerMonth} a month), or ${P.monthly} a month.`}</div>
-        ${ui.btn(tr ? `Try Plus free for ${BG.plus.days()}` : `Get Plus for ${P.yearly} a year`, { kind: 'light', act: 'obPlus' })}
+        <div class="stack center" style="align-items:center;gap:2px;color:#fff;margin-top:6px">
+          <b style="font-size:22px;line-height:28px;font-weight:700">${P.yearly} a year</b>
+          <span style="font-size:13px;line-height:18px;color:rgba(255,255,255,.82)">${tr ? `after a ${P.trialDays}-day free trial · ` : ''}≈ ${P.yearlyPerMonth} a month. Monthly is ${P.monthly}${tr ? ', with no trial' : ''}.</span>
+        </div>
+        ${ui.btn(tr ? 'Start free trial' : `Subscribe for ${P.yearly} a year`, { kind: 'light', act: 'obPlus' })}
         ${ui.btn('Continue free', { kind: 'glass', act: 'obFree' })}
-        <div class="center" style="font-size:11.5px;line-height:16px;color:rgba(255,255,255,.78)">Plus renews automatically unless cancelled at least 24 hours before the period ends. Cancel in Settings › Apple Account › Subscriptions. <button style="${LINKST}" data-sheet="legalDoc" data-p="terms">Terms of Use</button> · <button style="${LINKST}" data-sheet="legalDoc" data-p="privacy">Privacy Policy</button></div>
+        <div class="row" style="justify-content:center;gap:0;margin:-6px 0"><button style="${LK}" data-act="obRestore">Restore purchases</button><button style="${LK}" data-sheet="legalDoc" data-p="terms">Terms of Use</button><button style="${LK}" data-sheet="legalDoc" data-p="privacy">Privacy Policy</button></div>
+        <div class="center" style="font-size:13px;line-height:18px;color:rgba(255,255,255,.82)">${tr ? 'Charged to your Apple Account when the trial ends. ' : ''}Renews automatically unless cancelled at least 24 hours before the period ends. Cancel in Settings › Apple Account › Subscriptions.</div>
       </div>`; } });
+  BG.actions.obRestore = () => { BG.toast('Checking with the App Store…'); setTimeout(() => BG.toast('No Plus purchase found for this Apple Account'), 1400); };
 
   /* splash and intro lead the jump list and the gallery */
   const FIRST = ['SP-01', 'IT-01', 'IT-02', 'IT-03'];
@@ -238,8 +243,9 @@
     render: () => night(`${lockTop('10:15')}<div class="ld-notes">${note('Wind-down starts in 15 min', 'Your paused apps rest from 10:30 pm to 6:30 am. Sleep well.', 'now', 'data-go="HM-01" data-mode="tab"')}</div>${lockCtrls}`) });
 
   /* the night shield: iOS shields allow an icon, title, subtitle, background colour and two buttons, nothing else */
-  const moonIcon = `<span class="wd-icon" aria-hidden="true">${A.mind({ minutes: 6, size: 86, still: true })}<i>${ic('moon', 'sm')}</i></span>`;
-  const shield = (firm) => (s) => `<div class="shield wd-shield"><div style="margin-top:200px">${moonIcon}</div>
+  /* drawn at render time, so it follows the current look (Future head or Classic brain); a constant here would freeze the look the page loaded with */
+  const moonIcon = () => `<span class="wd-icon" aria-hidden="true">${A.mind({ minutes: 6, size: 86, still: true })}<i>${ic('moon', 'sm')}</i></span>`;
+  const shield = (firm) => (s) => `<div class="shield wd-shield"><div style="margin-top:200px">${moonIcon()}</div>
       <div style="font-size:24px;font-weight:700;margin-top:24px;line-height:29px">It’s wind-down time</div>
       <div style="font-size:16px;opacity:.78;margin-top:8px;line-height:22px">Instagram rests until ${t12(s.wd.end)}. ${firm ? 'Glow unlocks are off until morning.' : 'Sleep is the best reset.'}</div>
       <div style="position:absolute;left:24px;right:24px;bottom:48px;display:flex;flex-direction:column;gap:12px">
@@ -304,7 +310,7 @@
     spec: { purpose: 'Introduce accountability buddies and be exact about what is and isn’t shared, before anyone invites a friend. Buddies only see activity-based data (name, brain, streak, offline glow earned today, activities done together, preset cheers); nothing derived from Screen Time is ever shared (Apple DPLA 3.3.3(P)).',
       layout: 'Daylight. Top bar with back and "Buddies". A 190 pt sky panel with two brains and a heart, title and one line, then "What buddies see" (3 rows) and "What they never see" (4 rows, including "Anything from Screen Time"), a caption, and "Invite a buddy" pinned.',
       components: ['Top bar', 'Sky panel (time of day)', 'Brainglow mind ×2', 'Section label', 'List row', 'Banner (info)', 'Primary button', 'Bottom sheet (invite)'],
-      states: ['No buddies yet (default)', 'Under 18: banner "Buddies are for 18+ for now", button disabled (BD-01 under 18)', 'Guest (no account): Invite asks to sign in with Apple or email first, because buddies need an account to connect', 'Offline: Invite disabled with "Needs a connection"'],
+      states: ['No buddies yet (default)', 'Under 18: banner "Buddies are for 18+ for now", button disabled (BD-01 under 18)', 'Not signed in to iCloud: Invite disabled with "Buddies connect through iCloud. Sign in to iCloud in iPhone Settings."', 'Offline: Invite disabled with "Needs a connection"'],
       interactions: ['Invite opens the invite sheet (BD-02).', 'Rows explain; they do not navigate. Sharing can be changed later in Sharing controls (BD-07).'],
       a11y: 'Never-shared rows use a crossed-out eye plus words. The disabled button has its reason in text beneath it.',
       responsive: 'The sky panel hides at the largest text sizes; rows grow.' },
@@ -318,11 +324,11 @@
         <div class="list plain">${SEES.map(([i, t]) => ui.row({ lead: lead(i), leadBg: LEADBG, title: t })).join('')}</div>
         <div class="section-label">What they never see</div>
         <div class="list plain">${NEVER.map(([i, t]) => ui.row({ lead: lead(i, 'var(--text-2)'), title: t })).join('')}</div>
-        <div class="t-cap" style="padding:0 4px">You choose what to share, and can pause sharing or remove a buddy any time. Buddies use a free account so we can connect you.</div>
+        <div class="t-cap" style="padding:0 4px">You choose what to share, and can pause sharing or remove a buddy any time. Buddies connect through iCloud, with no sign-up.</div>
       </div></div>
       <div class="cta">${ui.btn('Invite a buddy', { sheet: 'bdInvite', icon: 'send', disabled: kid })}${kid ? '<div class="hint">Buddies are for 18+ for now</div>' : ''}</div>`; } });
   S({ id: 'BD-01-teen', name: 'Buddies, under 18', group: 'Buddies', wf: 'new', variantOf: 'BD-01', demo: { ageRange: '13-17' }, render: (s) => BG.screens['BD-01'].render(s),
-    spec: { purpose: 'Under 18, buddies are off in v1: say so plainly and keep the rest of the app unchanged.', layout: 'As BD-01 with an info banner under the title and the button disabled.', components: ['Banner (info)', 'Primary button (disabled)', 'Hint'], states: ['13–17 and under 13 alike'], interactions: ['No invite, no account prompt. Nothing about the person leaves the phone.'], a11y: 'The reason is text, next to the disabled button.', responsive: 'As BD-01.' } });
+    spec: { purpose: 'Under 18, buddies are off in v1: say so plainly and keep the rest of the app unchanged.', layout: 'As BD-01 with an info banner under the title and the button disabled.', components: ['Banner (info)', 'Primary button (disabled)', 'Hint'], states: ['13–17 and under 13 alike'], interactions: ['No invite. Nothing about the person leaves the phone.'], a11y: 'The reason is text, next to the disabled button.', responsive: 'As BD-01.' } });
 
   BG.sheet('bdInvite', (s) => `<div class="stack g4">
       <div class="row g3">${brainTile(s.balance, 52)}<div class="stack g1"><div class="t-head">Invite a buddy</div><span class="t-cap">${s.buddies.length} of 5 buddies</span></div></div>
@@ -336,8 +342,8 @@
     spec: { purpose: 'Send a private, single-use invite link through the apps people already use.',
       layout: 'Bottom sheet: brain tile and "Invite a buddy" with the count (n of 5), a link card with Copy, a row of share targets (Messages, WhatsApp, Copy link, More), what the buddy will see, and a preview link.',
       components: ['Bottom sheet', 'Brainglow mind (tile)', 'Link card', 'Share targets (system share sheet on iPhone)', 'Toast'],
-      states: ['Default', '5 of 5: "You have 5 buddies. Remove one to invite someone new."', 'Guest: Sign in first (AU-02), then the sheet returns', 'Link expired or used: the friend sees "This invite has expired. Ask for a new one."'],
-      interactions: ['Share targets open the system share sheet with a short message and the link (a universal link). Copy shows a toast.', 'Links work once and expire after 7 days; the server stores only a random code, the inviter’s id and the expiry.'],
+      states: ['Default', '5 of 5: "You have 5 buddies. Remove one to invite someone new."', 'Not signed in to iCloud: no sheet; BD-01 explains instead', 'Link expired or used: the friend sees "This invite has expired. Ask for a new one."'],
+      interactions: ['Share targets open the system share sheet with a short message and the link (a universal link). Copy shows a toast.', 'Each link is an iCloud share for one person and expires after 7 days. There is no Brainglow server: the share lives in the inviter’s own iCloud.'],
       a11y: 'Share targets are buttons with names. The sheet is a modal dialog.',
       responsive: 'Share targets wrap to 2 × 2 at large text.' } });
 
@@ -345,7 +351,7 @@
     spec: { purpose: 'What a friend sees after tapping an invite link: who invited them, what will be shared, and an easy yes or no.',
       layout: 'Full-screen modal over the Home sky. Close top left. The inviter’s brain (170 pt) with their initial, the line "Maya invited you to be buddies", one sentence, a glass card listing what each of you will share and what is never shared, then "Accept invite" and "Not now" pinned.',
       components: ['Scene (Home sky)', 'Brainglow mind', 'Avatar (initial)', 'Glass card', 'Check list', 'Light button', 'Text button'],
-      states: ['Has Brainglow and an account: Accept connects at once', 'Has Brainglow, no account: Accept asks to sign in with Apple or email, then connects', 'No Brainglow yet: the link opens the App Store page, then this screen after set-up', 'Under 18: "Buddies are for 18+ for now", no Accept', 'Expired: "This invite has expired. Ask Maya for a new one."'],
+      states: ['Has Brainglow: Accept connects at once through iCloud', 'Not signed in to iCloud: Accept is disabled with "Sign in to iCloud in iPhone Settings to connect"', 'No Brainglow yet: the link opens the App Store page, then this screen after set-up', 'Under 18: "Buddies are for 18+ for now", no Accept', 'Expired: "This invite has expired. Ask Maya for a new one."'],
       interactions: ['Accept shows a toast "You and Maya are buddies" and opens the buddies list. Not now closes; the invite stays valid until it expires.', 'Each person’s sharing defaults to streak, offline glow earned today and activities done together; both can change it later. Nothing from Screen Time is ever shared.'],
       a11y: 'Headline is the first focus. The brain is decorative; the inviter’s name is text.',
       responsive: 'The brain shrinks first; the card scrolls under the pinned buttons.' },
@@ -361,8 +367,8 @@
           <div class="row g2" style="align-items:flex-start">${ic('eyeoff', 'sm')}<span class="t-cap">Never shared: your apps, scrolling or unlock time, anything from Screen Time, notes or photos.</span></div>
         </div>
       </div>
-      <div class="cta clear">${kid ? '<div class="hint" style="color:#fff">Buddies are for 18+ for now</div>' : ui.btn('Accept invite', { kind: 'light', act: 'bdAccept' })}<button class="btn btn-ghost" style="align-self:center;color:#fff" data-back>Not now</button>${kid ? '' : '<div class="hint" style="color:rgba(255,255,255,.75);margin-top:0">Needs a free account. You can sign in with Apple.</div>'}</div>`; } });
-  BG.actions.bdAccept = () => { const s = BG.state; if (!s.account) s.account = 'Apple'; if (!s.buddies.find(b => b.id === 'maya')) s.buddies.unshift(buddy(BG.base(), 'maya')); BG.go('BD-04', 'fade'); BG.toast('You and Maya are buddies'); };
+      <div class="cta clear">${kid ? '<div class="hint" style="color:#fff">Buddies are for 18+ for now</div>' : ui.btn('Accept invite', { kind: 'light', act: 'bdAccept' })}<button class="btn btn-ghost" style="align-self:center;color:#fff" data-back>Not now</button></div>`; } });
+  BG.actions.bdAccept = () => { const s = BG.state; if (!s.buddies.find(b => b.id === 'maya')) s.buddies.unshift(buddy(BG.base(), 'maya')); BG.go('BD-04', 'fade'); BG.toast('You and Maya are buddies'); };
 
   BG.sheet('bdCheer', (s, p) => { const b = buddy(s, (p && p.p) || s.sel.buddy);
     return `<div class="stack g4"><div class="row g3">${face(b.id, b.name, 40)}<div class="stack g1"><div class="t-head">Cheer ${b.name} on</div><span class="t-cap">Short, kind messages only</span></div></div>
@@ -452,7 +458,7 @@
         <div class="list plain">${NEVER.map(([i, t]) => ui.row({ lead: lead(i, 'var(--text-2)'), title: t })).join('')}</div>
         <div class="section-label">Your buddies</div>
         <div class="list">${s.buddies.length ? s.buddies.map(b => `<div class="lrow">${face(b.id, b.name, 36)}<span class="tx"><b>${b.name}</b><small>Buddies since November</small></span><span class="trail" style="gap:2px"><button class="txtbtn" style="padding:0 8px" data-act="bdRemove" data-id="${b.id}" aria-label="Remove ${b.name}">Remove</button><button class="txtbtn" style="padding:0 8px;color:var(--error)" data-act="bdReport" data-id="${b.id}" aria-label="Block and report ${b.name}">Block</button></span></div>`).join('') : ui.row({ lead: lead('plus'), leadBg: LEADBG, title: 'No buddies yet', sub: 'Invite a friend', go: 'BD-01' })}</div>
-        <div class="t-cap" style="padding:0 4px">Your sharing choices are stored with your account. Delete your account any time in Privacy and data.</div>
+        <div class="t-cap" style="padding:0 4px">Your sharing choices are saved in your iCloud. Delete them any time in Privacy and data.</div>
       </div></div>`; } });
 
   /* =====================================================================
@@ -517,7 +523,7 @@
     spec: { purpose: 'Show plainly where each kind of data lives, give every privacy choice a switch, and make downloading or deleting everything easy to find (App Store rule 5.1.1).',
       layout: 'Daylight. Top bar with back and "Privacy and data". A promise card, then On this iPhone (3 rows), In your iCloud (backup toggle), Shared with buddies (1 row), Security and diagnostics (3 toggles), Your data (Download, Delete), and a Privacy Policy row.',
       components: ['Top bar', 'Card', 'Section label', 'List row', 'Toggle row', 'Bottom sheet (download, legal)', 'Toast'],
-      states: ['Adult (default): analytics off, crash reports on, iCloud backup on, app lock off', 'Under 18: analytics off and locked, with "Off for under-18s"; Buddies row says "For 18+ for now"', 'Signed in: Delete reads "Delete account and data"', 'iCloud off or signed out of iCloud: "Backup is off. Your data stays on this iPhone only."'],
+      states: ['Adult (default): analytics off, crash reports on, iCloud backup on, app lock off', 'Under 18: analytics off and locked, with "Off for under-18s"; Buddies row says "For 18+ for now"', 'iCloud off or signed out of iCloud: "Backup is off. Your data stays on this iPhone only."'],
       interactions: ['Toggles apply at once with a toast. App lock asks for Face ID when Brainglow opens (PV-02).', 'Download opens the share sheet with a file made on the phone (PV-03). Delete opens the confirmation (PV-04).'],
       a11y: 'Every toggle has a full label and a subtitle saying what it does. Section labels are headings.',
       responsive: 'Rows grow with text; nothing is truncated.' },
@@ -544,7 +550,7 @@
         <div class="section-label">Your data</div>
         <div class="list">
           ${ui.row({ lead: lead('download'), leadBg: LEADBG, title: 'Download my data', sub: 'A file made on this iPhone', sheet: 'pvExport' })}
-          <button class="lrow danger-row" data-go="PV-04" data-mode="modal"><span class="lead" style="background:var(--error-bg);color:var(--error)">${ic('trash')}</span><span class="tx"><b>${s.account ? 'Delete account and data' : 'Delete all my data'}</b><small>Can’t be undone</small></span><span class="trail">${ic('chev', 'sm')}</span></button>
+          <button class="lrow danger-row" data-go="PV-04" data-mode="modal"><span class="lead" style="background:var(--error-bg);color:var(--error)">${ic('trash')}</span><span class="tx"><b>Delete all my data</b><small>Can’t be undone</small></span><span class="trail">${ic('chev', 'sm')}</span></button>
         </div>
         <div class="list">${ui.row({ lead: lead('doc'), leadBg: LEADBG, title: 'Read the Privacy Policy', sheet: 'legalDoc', data: { 'data-p': 'privacy' } })}</div>
       </div></div>`; } });
@@ -568,7 +574,7 @@
 
   BG.sheet('pvExport', (s) => `<div class="stack g4">
       <div class="row g3"><span class="pv-file">${ic('doc')}</span><div class="grow stack"><b style="font-weight:600">Brainglow data · 30 Nov 2026</b><span class="t-cap">ZIP · JSON and CSV · 48 KB</span></div></div>
-      <div class="stack g2">${['Activities, glow and history', 'Goals, settings and streak', s.account ? 'Your account and buddy connections' : 'Your custom activities'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
+      <div class="stack g2">${['Activities, glow and history', 'Goals, settings and streak', 'Your custom activities and buddy sharing choices'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
         <div class="row g2 t-cap" style="align-items:flex-start">${ic('info', 'sm')}<span>Not included: your app choices (Apple keeps them private) and proof photos (they never leave this iPhone).</span></div></div>
       <div class="share-row">${[['doc', 'Save to Files'], ['send', 'AirDrop'], ['mail', 'Mail'], ['export', 'More']].map(([i, l]) => `<button data-act="pvShare" data-via="${l}"><span class="share-ic">${ic(i)}</span>${l}</button>`).join('')}</div>
       <div class="t-cap center">Made on this iPhone. Nothing is uploaded to make it.</div></div>`);
@@ -577,27 +583,27 @@
     spec: { purpose: 'Give people a copy of their data in an open format, free and instantly (data portability under GDPR and India’s DPDP Act).',
       layout: 'Bottom sheet: file card (name, format, size), what is included, what is not and why, share targets (Save to Files, AirDrop, Mail, More), and a note.',
       components: ['Bottom sheet', 'File card', 'Check list', 'Share targets (system share sheet)', 'Toast'],
-      states: ['Default', 'Signed in: includes account details and buddy connections fetched from the server', 'Offline and signed in: the phone part now, with "Account data needs a connection"'],
+      states: ['Default', 'Offline: works the same, because everything is on this iPhone'],
       interactions: ['The file is built on the phone in about a second; the system share sheet does the rest.'],
       a11y: 'Share targets are buttons with names; the sheet is a modal dialog.',
       responsive: 'Targets wrap to 2 × 2 at large text.' } });
 
   /* hold to confirm: 2 seconds, with a fill that drains back if released early */
   S({ id: 'PV-04', name: 'Delete all data', group: 'Privacy and help', wf: 'new',
-    spec: { purpose: 'Delete everything (and the account, if there is one) from inside the app, clearly and safely (App Store rule 5.1.1(v)), and say plainly that a subscription has to be cancelled separately.',
+    spec: { purpose: 'Delete everything from inside the app, on this iPhone and in iCloud, clearly and safely (App Store rule 5.1.1(v) asks this only of apps with accounts; Brainglow offers it anyway), and say plainly that a subscription has to be cancelled separately.',
       layout: 'Full-screen modal, daylight. Close top left. A red-tinted trash tile, the title, "This can’t be undone.", a card listing exactly what is deleted, a warning card about Plus with "Manage subscription", then "Hold to delete" (danger) and "Keep my data" pinned.',
       components: ['Top bar (close)', 'Icon tile', 'Card', 'Check list', 'Banner (warn)', 'Hold-to-confirm button', 'Text button'],
-      states: ['Guest: "Delete all your data?"', 'Signed in: "Delete your account and data?" with the account line', 'Holding: the button fills over 2 s; releasing early drains it', 'Deleting…: spinner; offline: the phone data is deleted now, the account as soon as there is a connection', 'Done: PV-05'],
-      interactions: ['Hold for 2 s to confirm. With VoiceOver, a double-tap opens a standard confirm dialog instead.', 'Deletes local data and the iCloud backup, removes buddy links, deletes the account on the server and revokes the Sign in with Apple token. Server backups clear within 30 days.', 'Screen Time access and blocking are removed. Plus is not cancelled by this; Manage subscription opens the App Store sheet.'],
+      states: ['Default: "Delete all your data?"', 'Holding: the button fills over 2 s; releasing early drains it', 'Deleting…: spinner; offline: the phone data is deleted now, the iCloud backup as soon as there is a connection', 'Done: PV-05'],
+      interactions: ['Hold for 2 s to confirm. With VoiceOver, a double-tap opens a standard confirm dialog instead.', 'Deletes local data and the Brainglow data in iCloud (the private database zones and the buddy share), so buddies lose access at once. There is no Brainglow server, so nothing else is kept.', 'Screen Time access and blocking are removed. Plus is not cancelled by this; Manage subscription opens the App Store sheet.'],
       a11y: 'The button says "Hold to delete" and its hint explains the hold. The warning is a status message, not colour alone.',
       responsive: 'The list scrolls under the pinned buttons (170 pt clear).' },
     render: (s) => `${ui.topbar({ left: 'close' })}
       <div class="scroll with-cta" style="padding-top:104px"><div class="stack g4">
         <span class="pv-trash">${ic('trash', 'lg')}</span>
-        <div class="stack g2"><div class="t-title">${s.account ? 'Delete your account and data?' : 'Delete all your data?'}</div><div class="t-body" style="color:var(--text-2)">This can’t be undone.</div></div>
+        <div class="stack g2"><div class="t-title">Delete all your data?</div><div class="t-body" style="color:var(--text-2)">This can’t be undone.</div></div>
         <div class="card stack g3"><span class="t-micro">What’s deleted</span>
-          ${['Activities, glow, history and streak', 'Goals, settings and custom activities', 'Your iCloud backup', s.account ? 'Your account, sign-in and buddy connections' : 'Any invites you sent'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
-          <div class="t-cap">Blocking stops and your apps open. Copies on our servers clear within 30 days.</div></div>
+          ${['Activities, glow, history and streak', 'Goals, settings and custom activities', 'Your iCloud backup', 'Buddy connections and any invites you sent'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
+          <div class="t-cap">Blocking stops and your apps open.</div></div>
         ${ui.banner('warn', '<b>Plus isn’t cancelled by this.</b> Cancel it in Settings › Apple Account › Subscriptions. <button class="link" data-act="plusManage">Manage subscription</button>')}
       </div></div>
       <div class="cta"><button class="btn btn-danger hold" data-hold aria-label="Hold to delete" aria-describedby="holdHint"><i class="hold-fill"></i><span>Hold to delete</span></button><div class="hint" id="holdHint" style="margin-top:0">Press and hold for 2 seconds</div><button class="btn btn-ghost" style="align-self:center" data-back>Keep my data</button></div>`,
@@ -614,13 +620,13 @@
     spec: { purpose: 'Confirm the deletion calmly and leave a clear way to start again.',
       layout: 'Home sky for the time of day. A dark brain (200 pt), "Your data is deleted", one line, a glass card with what to do about Screen Time and Plus, and "Start fresh" pinned.',
       components: ['Scene', 'Brainglow mind (dark)', 'Glass card', 'Light button'],
-      states: ['Done', 'Account deletion pending (offline): "Your account will be deleted as soon as you’re online."'],
+      states: ['Done', 'Offline: "Your iCloud backup will be deleted as soon as you’re online."'],
       interactions: ['Start fresh goes to the splash and intro. There is no "Are you sure you want to leave?" step.'],
       a11y: 'Headline is the first focus.',
       responsive: 'The brain shrinks on short screens.' },
     render: () => `<div class="scroll over on-scene stack g5 with-cta" style="padding-top:${BG.short() ? 100 : 140}px;align-items:center;text-align:center">
         ${ui.mind(0, 200, { float: false })}
-        <div class="stack g2"><div class="t-title">Your data is deleted</div><div class="t-body" style="color:rgba(255,255,255,.86)">Everything is gone from this iPhone, your iCloud backup and our servers.</div></div>
+        <div class="stack g2"><div class="t-title">Your data is deleted</div><div class="t-body" style="color:rgba(255,255,255,.86)">Everything is gone from this iPhone and your iCloud.</div></div>
         <div class="glasscard stack g2" style="text-align:left"><div class="check-li">${ic('check', 'sm')}<span>Your apps are open again.</span></div><div class="check-li">${ic('info', 'sm')}<span>Plus, if you had it, is managed in Settings › Apple Account › Subscriptions.</span></div></div>
       </div>
       <div class="cta clear">${ui.btn('Start fresh', { kind: 'light', go: 'SP-01', mode: 'fade' })}</div>` });
@@ -638,8 +644,13 @@
   BG.sheet('hpReport', (s) => `<div class="stack g4"><div class="t-head">Report a problem</div>
       <div class="chips">${['Blocking', 'Glow or timer', 'Wind-down', 'Buddies', 'Plus', 'Something else'].map((c, i) => `<button class="chip ${(s.sel.report || 'Blocking') === c ? 'on' : ''}" data-act="hpCat" data-c="${c}">${c}</button>`).join('')}</div>
       <div class="field"><label for="hpText">What happened?</label><div class="box"><input id="hpText" placeholder="A few words help a lot" aria-label="What happened?"></div></div>
-      <div class="row g3"><span class="grow t-cap">Include app version, iOS version and settings. Never your activities or apps.</span>${ui.toggle(true, { label: 'Include diagnostics' })}</div>
+      <div class="row g3"><span class="grow t-cap">Include app version, iOS version and settings. Never your activities or apps.</span>${ui.toggle(!!s.sel.diag, { set: `sel.diag:${!s.sel.diag}`, label: 'Include diagnostics' })}</div>
       ${ui.btn('Send report', { act: 'hpSend', icon: 'send' })}</div>`);
+  BG.sheet('hpDiag', (s) => `<div class="stack g4"><div class="t-head">Diagnostics</div>
+      <div class="t-cap">What Brainglow can check on this iPhone. Nothing here leaves your phone unless you copy it.</div>
+      <div class="list plain">${[['Screen Time access', s.blocking === 'off' ? 'Not allowed' : 'Allowed'], ['Apps paused', `${s.restricted.length}`], ['Wind-down schedule', s.wd && s.wd.on ? 'On' : 'Off'], ['Last shield check', 'Just now, working'], ['Version', 'Brainglow 1.0 (1)']].map(([t, v]) => ui.row({ title: t, val: v })).join('')}</div>
+      ${ui.btn('Copy for support', { kind: 'secondary', act: 'hpDiagCopy', icon: 'export' })}</div>`);
+  BG.actions.hpDiagCopy = () => { BG.closeSheet(); BG.toast('Copied. Paste it into your email to support.'); };
   BG.actions.hpCat = (el, d) => { BG.state.sel.report = d.c; BG.refreshSheet(); };
   BG.actions.hpSend = () => { BG.closeSheet(); BG.toast('Thanks. Report sent.'); };
   BG.actions.hpMail = () => BG.toast('Opens an email to Brainglow support');
@@ -648,10 +659,10 @@
       <div class="t-cap">Brainglow is built with Apple’s Screen Time, StoreKit and CloudKit frameworks.</div>${ui.btn('Done', { kind: 'secondary', closeSheet: true })}</div>`);
   S({ id: 'HP-01', name: 'Help and support', group: 'Privacy and help', wf: 'new',
     spec: { purpose: 'Answer the common questions in the app and give a real way to reach a person, report a problem and read the legal pages (App Store rule 1.5 needs a working support contact).',
-      layout: 'Daylight. Top bar with back and "Help and support". Common questions (5 expandable rows), a "Take the Home tour again" row (C33), Get in touch (Contact support, Report a problem), Legal (Terms of Use, Privacy Policy, Acknowledgements) and the version line.',
+      layout: 'Daylight. Top bar with back and "Help and support". Common questions (5 expandable rows), a "Take the Home tour again" row (C33), Get in touch (Contact support, Report a problem, Diagnostics: a visible row, never a hidden screen, App Review 2.5.19, C42), Legal (Terms of Use, Privacy Policy, Acknowledgements) and the version line.',
       components: ['Top bar', 'Disclosure rows (FAQ)', 'Section label', 'List row', 'Bottom sheet (report, legal, acknowledgements)', 'Chips', 'Text field', 'Toggle', 'Toast'],
       states: ['Default', 'A question open', 'Report sent: toast', 'Offline: the report is saved and sent later'],
-      interactions: ['Questions expand in place (200 ms). Contact support opens Mail with the app version filled in. Report a problem collects a category, a few words and, if allowed, diagnostics.', 'The same support address and the Privacy Policy link appear on the App Store page and the website.'],
+      interactions: ['Questions expand in place (200 ms). Contact support opens Mail with the app version filled in. Report a problem collects a category, a few words and, only if the person turns it on (off by default), diagnostics. Diagnostics shows Screen Time access, paused apps, schedules and the last shield check, with Copy for support.', 'The same support address and the Privacy Policy link appear on the App Store page and the website.'],
       a11y: 'Questions are disclosure buttons with expanded state. Rows say where they go.',
       responsive: 'Answers wrap; rows grow with text.' },
     render: () => `${ui.topbar({ left: 'back', title: 'Help and support' })}
@@ -662,7 +673,8 @@
         <div class="section-label">Get in touch</div>
         <div class="list">
           ${ui.row({ lead: lead('mail'), leadBg: LEADBG, title: 'Contact support', sub: 'We reply within 2 working days', act: 'hpMail' })}
-          ${ui.row({ lead: lead('flag'), leadBg: LEADBG, title: 'Report a problem', sub: 'Sends app version and settings, never your activity', sheet: 'hpReport' })}
+          ${ui.row({ lead: lead('flag'), leadBg: LEADBG, title: 'Report a problem', sub: 'A few words, and diagnostics only if you add them', sheet: 'hpReport' })}
+          ${ui.row({ lead: lead('info'), leadBg: LEADBG, title: 'Diagnostics', sub: 'Check that blocking and schedules are working', sheet: 'hpDiag' })}
         </div>
         <div class="section-label">Legal</div>
         <div class="list">

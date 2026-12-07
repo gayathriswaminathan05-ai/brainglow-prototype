@@ -35,7 +35,8 @@
   };
   const kid = (s) => (BG.isMinor ? BG.isMinor(s) : s.ageRange !== '18+');
   const pals = (s) => (s.buddies && s.buddies.length ? s.buddies.slice(0, 2) : [{ id: 'maya', name: 'Maya', earned: 24 }, { id: 'arjun', name: 'Arjun', earned: 10 }]);
-  const pages = (s) => ['GS-01', 'GS-02', 'GS-03', 'GS-04'].concat(kid(s) ? [] : ['GS-05'], ['GS-06']);
+  const perfect = (s) => !!(BG.REEL && BG.reelPerfect && BG.reelPerfect(s) && BG.screens['GR-00']); /* the reel is version 1.1 */
+  const pages = (s) => ['GS-01', 'GS-02', 'GS-03', 'GS-04'].concat(kid(s) ? [] : ['GS-05'], perfect(s) ? ['GR-00'] : [], ['GS-06']); /* GR-00: the weekly reel, perfect weeks only (C47) */
 
   /* ---------- the story frame: progress bars, header, tap zones ---------- */
   const frame = (id, s, bg, body, opts) => {
@@ -67,11 +68,11 @@
     spec: { purpose: 'Tell people their week is ready to look back on, once, on Sunday evening.',
       layout: 'iPhone Lock Screen on Sunday at 6:00 pm (calm sky, no sun or moon): date and time at the top, one Brainglow notification above the flashlight and camera buttons.',
       components: ['Lock screen', 'Notification', 'Brainglow mind (icon)'],
-      states: ['Default: "Your Glow Story is ready"', 'A quieter week: same title, body "Take a look back at your week."', 'Notifications off: not sent; the Home card still appears', 'Under 13: not sent; the story is only on Home'],
+      states: ['Default: "Your Glow Story is ready"', 'A perfect week, version 1.1 only (every day on the streak): title "A perfect week", body "7 days lit. Your Glow Story and reel are ready." (C47)', 'A quieter week: same title, body "Take a look back at your week."', 'Notifications off: not sent; the Home card still appears', 'Under 13: not sent; the story is only on Home'],
       interactions: ['Scheduled locally for Sunday 6:00 pm (no server). Tapping opens the story at the first page. Never repeated, no sound.'],
       a11y: 'Short title and body that read well aloud.', responsive: 'System controlled.' },
     render: (s) => { const w = week(s); return `<div class="scene">${A.sceneAt('calm', 'evening')}</div><div class="on-scene ld-over"><div class="lockscreen" style="position:relative;flex:none;height:auto"><div class="lsdate">Sunday 29 November</div><div class="lstime">6:00</div></div>
-      <div class="ld-notes"><button class="nfc ld-note" data-go="GS-01" data-mode="modal"><span class="nfi">${A.mind({ minutes: 50, size: 30, still: true })}</span><span class="grow" style="text-align:left;min-width:0"><span class="row between"><b>Brainglow</b><span>now</span></span><span class="nft" style="display:block">Your Glow Story is ready</span><span class="nfb" style="display:block">${w.total >= w.last ? `${hm(w.total)} offline this week. Take a look back.` : 'Take a look back at your week.'}</span></span></button></div>
+      <div class="ld-notes"><button class="nfc ld-note" data-go="GS-01" data-mode="modal"><span class="nfi">${A.mind({ minutes: 50, size: 30, still: true })}</span><span class="grow" style="text-align:left;min-width:0"><span class="row between"><b>Brainglow</b><span>now</span></span><span class="nft" style="display:block">${perfect(s) ? 'A perfect week' : 'Your Glow Story is ready'}</span><span class="nfb" style="display:block">${perfect(s) ? '7 days lit. Your Glow Story and reel are ready.' : w.total >= w.last ? `${hm(w.total)} offline this week. Take a look back.` : 'Take a look back at your week.'}</span></span></button></div>
       <div class="ls-ctrls" aria-hidden="true"><span>${ic('sun', 'sm')}</span><span>${ic('eye', 'sm')}</span></div></div>`; } });
 
   /* ---------- GS-01 your week in glow ---------- */
@@ -192,6 +193,7 @@
   const close = (seen) => { if (seen) BG.state.story.seen = true; BG.go('HM-01', 'tab'); };
   BG.actions.gsClose = () => close(at() === 'GS-06');
   BG.actions.gsDone = () => close(true);
+  BG.gs = { frame: (...a) => frame(...a), mount: (...a) => storyMount(...a) };
   BG.actions.gsShared = (el, d) => { BG.closeSheet(); BG.haptic('success'); BG.toast(d.via === 'save' ? 'Saved to Photos' : `Your week is ready in ${d.via}`); };
 
   /* auto-advance, hold to pause, swipe down to close */
@@ -199,7 +201,7 @@
     const gs = el.querySelector('.gs'); if (!gs) return;
     gs.classList.add('live');
     const bar = gs.querySelector('.gs-bars i.now b');
-    if (bar && !BG.state.reduceMotion && id !== 'GS-06') {
+    if (bar && !BG.state.reduceMotion && id !== 'GS-06' && id !== 'GR-00') { /* the share page and the reel offer wait for a tap */
       bar.addEventListener('animationend', () => { if (at() === id && document.body.contains(gs)) BG.actions.gsNext(); });
     }
     let t0 = 0, y0 = null, held = false;
@@ -219,9 +221,10 @@
   ui.homeExtras = (s) => {
     const st = s.story || {};
     const w = week(s);
-    const cardHtml = !st.ready ? '' : `<button class="glasscard gs-home" data-go="GS-01" data-mode="modal" aria-label="${st.seen ? 'Watch your Glow Story again' : 'Your Glow Story is ready'}">
+    const reelNext = st.seen && perfect(s); /* a perfect week: once the story is seen, the card opens the reel (C47) */
+    const cardHtml = !st.ready ? '' : `<button class="glasscard gs-home" data-go="${reelNext ? 'GR-01' : 'GS-01'}" data-mode="${reelNext ? 'push' : 'modal'}" aria-label="${reelNext ? 'Watch your week as a reel' : st.seen ? 'Watch your Glow Story again' : 'Your Glow Story is ready'}">
         <span class="gs-home-art" aria-hidden="true">${A.mind({ minutes: Math.min(90, Math.round(w.total / 8)), size: 58, still: true })}</span>
-        <span class="grow stack g1" style="text-align:left"><b>${st.seen ? 'Your Glow Story' : 'Your Glow Story is ready'}</b><span class="t-cap">${st.seen ? `Watch again · ${w.range}` : `${hm(w.total)} offline this week. Take a look back.`}</span></span>
+        <span class="grow stack g1" style="text-align:left"><b>${reelNext ? 'Your week, as a reel' : st.seen ? 'Your Glow Story' : 'Your Glow Story is ready'}</b><span class="t-cap">${st.seen ? `Watch again · ${w.range}` : perfect(s) ? 'A perfect week. Your reel is ready.' : `${hm(w.total)} offline this week. Take a look back.`}</span></span>
         <span aria-hidden="true" style="opacity:.7">${ic('chev')}</span></button>`;
     return cardHtml + (prevExtras ? prevExtras(s) : '');
   };

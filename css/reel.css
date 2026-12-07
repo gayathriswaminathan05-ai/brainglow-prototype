@@ -1,0 +1,184 @@
+/* Weekly glow reel (C47). Owned by screens-reel.js.
+   The reel is drawn in proportion to its own width (container units), so the player, the share thumbnail
+   and the 1080 x 1920 export match. 12 bars of the music (150 BPM, 1.6 s a bar); every beat of the reel shares one
+   timeline (--T) and starts at --dl. The note offsets (--b0, --b8, --bd, --bp) come from SYNC in screens-reel.js. */
+
+.gr-player { display: block; width: 248px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 22px; -webkit-tap-highlight-color: transparent; }
+.gr-player:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 4px; }
+.gr-frame { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; isolation: isolate; color: #fff; text-align: center;
+  background: radial-gradient(90% 50% at 50% 30%, rgba(120, 110, 255, .16), transparent 70%), linear-gradient(180deg, #060818 0%, #0C1230 58%, #19143C 100%);
+  box-shadow: 0 30px 60px -22px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .14); }
+
+/* the look: an animated gradient backdrop. A dark base, four soft glows drifting on loops that divide the reel's
+   19.2 s (so it loops seamlessly), a second set of glows that takes over on the drop (bar 10 of 12, 75% to 83%),
+   and a soft brightening on every downbeat (1.6 s). Colours come from the look (--v0, --g1..4, --d1..4). */
+.gr-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--v0, #060818); }
+.gr-glow { position: absolute; inset: -30%; }
+.gr-glow i { position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%; mix-blend-mode: screen; opacity: .78; will-change: transform; }
+.gr-glow i:nth-child(1) { left: 0; top: 4%; background: radial-gradient(circle closest-side, var(--g1), transparent); animation: grG1 9.6s ease-in-out infinite; }
+.gr-glow i:nth-child(2) { right: 0; top: 18%; background: radial-gradient(circle closest-side, var(--g2), transparent); animation: grG2 19.2s ease-in-out infinite; }
+.gr-glow i:nth-child(3) { left: 12%; bottom: 0; background: radial-gradient(circle closest-side, var(--g3), transparent); animation: grG3 6.4s ease-in-out infinite; }
+.gr-glow i:nth-child(4) { right: 6%; bottom: 14%; width: 60%; background: radial-gradient(circle closest-side, var(--g4), transparent); opacity: .6; animation: grG4 9.6s ease-in-out infinite; }
+.gr-drop { opacity: 0; animation: grDrop var(--T, 19.2s) linear infinite; }
+.gr-drop i:nth-child(1) { background: radial-gradient(circle closest-side, var(--d1), transparent); }
+.gr-drop i:nth-child(2) { background: radial-gradient(circle closest-side, var(--d2), transparent); }
+.gr-drop i:nth-child(3) { background: radial-gradient(circle closest-side, var(--d3), transparent); }
+.gr-drop i:nth-child(4) { background: radial-gradient(circle closest-side, var(--d4), transparent); }
+.gr-bg b { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 45%, rgba(255, 255, 255, .16), transparent 70%); opacity: 0; animation: grPulse 1.6s cubic-bezier(.1, .7, .3, 1) infinite; }
+.gr-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .18), transparent 30%, transparent 55%, rgba(0, 0, 0, .34)); }
+@keyframes grG1 { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(18%, 12%) scale(1.15); } 66% { transform: translate(-8%, 22%) scale(.92); } }
+@keyframes grG2 { 0%, 100% { transform: translate(0, 0) scale(1); } 25% { transform: translate(-22%, 10%) scale(1.2); } 50% { transform: translate(-10%, 30%) scale(.9); } 75% { transform: translate(8%, 14%) scale(1.1); } }
+@keyframes grG3 { 0%, 100% { transform: translate(0, 0) scale(1.05); } 50% { transform: translate(16%, -14%) scale(.9); } }
+@keyframes grG4 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-20%, -18%) scale(1.25); } }
+@keyframes grDrop { 0%, 74.9% { opacity: 0; } 75.6%, 83.3% { opacity: 1; } 91.7%, 100% { opacity: 0; } }
+@keyframes grPulse { 0% { opacity: 1; } 55%, 100% { opacity: 0; } }
+.gr-frame[data-paused] .gr-bg *, .gr-frame[data-paused] .gr-bg::after { animation-play-state: paused !important; }
+
+/* one beat */
+.gr-sc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2cqw; padding: 12cqw 8cqw 13cqw;
+  opacity: 0; animation: grA1 var(--T) cubic-bezier(.2, .7, .2, 1) var(--dl) infinite both; }
+.gr-sc::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 46% at 50% 40%, rgba(var(--tint, 140, 150, 255), .18), transparent 72%); }
+.gr-dn, .gr-dm, .gr-da, .gr-l, .gr-k, .gr-mark { text-shadow: 0 .3cqw 2.4cqw rgba(0, 0, 0, .45); }
+.gr-sc.s2 { animation-name: grA2; }
+@keyframes grA1 { 0% { opacity: 0; transform: translateY(3cqw) scale(1.02); } 1.6% { opacity: 1; transform: none; } 8.33% { opacity: 1; transform: none; } 9.8% { opacity: 0; transform: translateY(-2cqw); } 100% { opacity: 0; } }
+@keyframes grA2 { 0% { opacity: 0; transform: translateY(3cqw) scale(1.02); } 1.6% { opacity: 1; transform: none; } 16.67% { opacity: 1; transform: none; } 18.1% { opacity: 0; transform: translateY(-2cqw); } 100% { opacity: 0; } }
+
+/* words: always on the sky, never over a photo */
+.gr-k { font: 600 3.3cqw/1.2 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .72); }
+.gr-big { font: 700 17cqw/.95 var(--display); letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-shadow: 0 0 6cqw rgba(255, 200, 140, .3); }
+.gr-l { font: 600 4.6cqw/1.25 var(--display); color: rgba(255, 255, 255, .92); max-width: 80cqw; }
+.gr-dn { font: 700 8.6cqw/1 var(--display); letter-spacing: -.03em; margin-top: 2.4cqw; }
+.gr-dm { font: 600 4.6cqw/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.gr-da { font: 500 3.8cqw/1.25 var(--display); color: rgba(255, 255, 255, .7); }
+.gr-mark { font: 700 9cqw/1 var(--display); letter-spacing: -.02em; margin-top: 2cqw; }
+
+/* pictures */
+.gr-ph { position: relative; display: block; width: 72cqw; aspect-ratio: 4 / 5; border-radius: 4cqw; overflow: hidden; flex: none;
+  box-shadow: 0 4cqw 9cqw -3cqw rgba(0, 0, 0, .75), 0 0 0 .3cqw rgba(255, 255, 255, .16); }
+.gr-ph img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+.gr-kb, .gr-mv { position: absolute; inset: 0; transform-origin: 50% 42%; }
+.gr-kb { animation: grKB var(--T) linear var(--dl) infinite both; }
+@keyframes grKB { 0% { transform: scale(1.14); } 9.8% { transform: scale(1); } 100% { transform: scale(1); } }
+/* a video from Photos: it moves forward with a slight handheld sway for its 1.6 s (in the app, the clip itself plays) */
+.gr-mv { transform-origin: 50% 60%; animation: grMv var(--T) linear var(--dl) infinite both; }
+@keyframes grMv { 0% { transform: scale(1.04) translate(0, 0); } 2.5% { transform: scale(1.07) translate(-.6%, -.4%); } 5% { transform: scale(1.1) translate(.3%, -1%); } 7.5% { transform: scale(1.13) translate(-.4%, -1.4%); } 9.8%, 100% { transform: scale(1.16) translate(.2%, -2%); } }
+/* Brainglow's own photo for a day with nothing of the person's: night-toned, a soft vignette */
+.gr-lib::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(4, 6, 20, .45)); pointer-events: none; }
+.gr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqw; width: 76cqw; margin-top: 1cqw; }
+.gr-grid .gr-ph { width: 100%; border-radius: 3cqw; animation: grPop var(--T) cubic-bezier(.2, .8, .2, 1.15) infinite both; animation-delay: calc(var(--dl) + var(--i, 0) * var(--bp)); }
+@keyframes grPop { 0% { opacity: 0; transform: scale(.84); } 1.1% { opacity: 1; transform: none; } 9% { opacity: 1; transform: none; } 9.1%, 100% { opacity: 0; } }
+.gr-grid.n3 .gr-ph:first-child { grid-column: span 2; aspect-ratio: 16 / 10; }
+.gr-brain { display: block; width: 58cqw; }
+.gr-brain svg { display: block; width: 100%; height: auto; }
+.gr-pink { filter: drop-shadow(0 0 6cqw rgba(255, 120, 170, .55)) hue-rotate(-12deg) saturate(1.2); }
+/* the intro's brain lights up: the dark brain (.gr-off) with the lit one (.gr-on) over it. Only the lit one's lights,
+   halos, lines, inner glow, eye band and pink show; each light, halo and line comes on at its own --t (from SYNC:
+   brain0 0.05 s to brain1 1.5 s, centre outwards, faster and faster), and the brain turns pink with a small hit on the
+   bar-2 downbeat (1.6 s, 8.33% of the reel). Ramps run brain0 to brain1: 1.45 s = 7.55%. Everything is dark again by
+   80% (15.4 s), long after the intro has gone, so the loop starts dark. */
+.gr-light { position: relative; transform-origin: 50% 45%; animation: grHit var(--T) cubic-bezier(.2, .7, .2, 1) var(--dl) infinite both; }
+.gr-light .gr-off { display: block; }
+.gr-light .gr-on { position: absolute; inset: 0; }
+.gr-on .mind-g > * { visibility: hidden; }
+.gr-on .mind-bulbs, .gr-on .mind-halos, .gr-on .nh-edges, .gr-on .mind-pink, .gr-on .mind-g > path[pathLength], .gr-on .mind-g > g[transform] > path[style] { visibility: visible; }
+.gr-on .gr-n, .gr-on .gr-e { animation: grLit var(--T) linear infinite both; animation-delay: calc(var(--dl) + var(--t)); }
+.gr-on .gr-n > * { transform-box: fill-box; transform-origin: center; animation: grLitPop var(--T) cubic-bezier(.2, .8, .2, 1) infinite both; animation-delay: calc(var(--dl) + var(--t)); }
+.gr-on .gr-h { transform-box: fill-box; transform-origin: center; animation: grLitH var(--T) cubic-bezier(.2, .8, .2, 1) infinite both; animation-delay: calc(var(--dl) + var(--t)); }
+.gr-on .mind-g > g[transform] > path[style] { animation: grRamp var(--T) ease-in infinite both; animation-delay: calc(var(--dl) + .05s); }
+.gr-on .mind-g > path[pathLength] { animation: grBand var(--T) ease-in infinite both; animation-delay: calc(var(--dl) + .05s); }
+.gr-on .mind-pink { animation: grPinkIn var(--T) linear var(--dl) infinite both; }
+@keyframes grLit { 0% { opacity: 0; } .4%, 80% { opacity: 1; } 80.1%, 100% { opacity: 0; } }
+@keyframes grLitPop { 0% { transform: scale(2.4); } 1.3%, 100% { transform: scale(1); } }
+@keyframes grLitH { 0% { opacity: 0; transform: scale(1.9); } .5% { opacity: 1; } 2.5% { transform: scale(1); } 80% { opacity: 1; transform: scale(1); } 80.1%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes grRamp { 0% { opacity: 0; } 7.55%, 80% { opacity: .85; } 80.1%, 100% { opacity: 0; } }
+@keyframes grBand { 0% { stroke-dashoffset: 1; } 7.55%, 80% { stroke-dashoffset: 0; } 80.1%, 100% { stroke-dashoffset: 1; } }
+@keyframes grPinkIn { 0%, 8.33% { opacity: 0; } 8.85%, 80% { opacity: 1; } 80.1%, 100% { opacity: 0; } }
+@keyframes grHit { 0%, 8.33% { transform: none; } 9.2% { transform: scale(1.07); } 12%, 100% { transform: none; } }
+
+/* bulbs: the week as seven lights */
+.gr-bulbs { display: flex; gap: 2.6cqw; margin-top: 3cqw; }
+.gr-bulbs i { width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 .3cqw rgba(255, 255, 255, .14); }
+.gr-bulbs i.on { background: #FFD27A; box-shadow: 0 0 2.6cqw #FFB54A, inset 0 0 0 .3cqw rgba(255, 255, 255, .5); }
+/* the intro's seven bulbs light on seven eighth notes; a day's new bulb lights on beat 2 of its bar */
+.gr-bulbs.anim i { animation: grBulb var(--T) linear infinite both; animation-delay: calc(var(--dl) + var(--b0) + var(--i) * var(--b8)); }
+.gr-bulbs i.new { animation: grBulb var(--T) linear infinite both; animation-delay: calc(var(--dl) + var(--bd)); }
+@keyframes grBulb { 0% { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 .3cqw rgba(255, 255, 255, .14); } .4%, 90% { background: #FFD27A; box-shadow: 0 0 2.6cqw #FFB54A, inset 0 0 0 .3cqw rgba(255, 255, 255, .5); } 90.1%, 100% { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 .3cqw rgba(255, 255, 255, .14); } }
+
+/* the player's own progress line (not in the exported video) */
+.gr-prog { position: absolute; left: 4cqw; right: 4cqw; top: 3.4cqw; height: .9cqw; border-radius: 1cqw; background: rgba(255, 255, 255, .22); overflow: hidden; z-index: 5; }
+.gr-prog i { position: absolute; inset: 0; background: #fff; transform-origin: left center; animation: grProg var(--T) linear infinite; }
+@keyframes grProg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.gr-frame[data-paused] *, .gr-frame[data-paused] *::before { animation-play-state: paused !important; }
+
+/* GR-00: seven big bulbs in the Glow Story */
+.gr-seven { display: flex; gap: 14px; margin-bottom: 14px; }
+.gr-seven i { width: 30px; height: 30px; border-radius: 50%; background: #FFD27A; box-shadow: 0 0 22px #FFB54A, inset 0 0 0 2px rgba(255, 255, 255, .55); animation: grSeven 420ms cubic-bezier(.2, .7, .2, 1) calc(200ms + var(--i) * 120ms) both; }
+@keyframes grSeven { from { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .2); transform: scale(.8); } to { transform: none; } }
+
+/* GR-04: six targets in two rows of 3 */
+.share-row.gr-share { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
+
+/* GR-01: the music button sits under the progress line, on the sky, outside the 4:5 picture */
+.gr-stage { position: relative; }
+.gr-snd { position: absolute; top: 18px; right: 12px; z-index: 6; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: #fff; background: rgba(6, 8, 24, .42); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-tap-highlight-color: transparent; }
+.gr-snd .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gr-snd[aria-pressed="true"] { background: rgba(255, 255, 255, .9); color: #0A0D24; box-shadow: 0 0 16px -2px rgba(255, 210, 122, .7); }
+.gr-snd:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 3px; }
+
+/* GR-01: two option cells under the player */
+.gr-opts { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gr-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border: 0; border-radius: 16px; text-align: left; cursor: pointer;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: inherit; -webkit-tap-highlight-color: transparent; }
+.gr-opt b { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.gr-opt span { font-size: 13px; color: var(--text-2); }
+.gr-opt:active { transform: scale(.98); }
+
+/* GR-05: the looks */
+.gr-look { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; -webkit-tap-highlight-color: transparent; }
+.gr-look .gr-frame { display: block; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); transition: box-shadow 160ms; }
+.gr-look.on .gr-frame { box-shadow: 0 0 0 2px #8FE3FF, 0 0 18px -4px rgba(143, 227, 255, .7); }
+.gr-look .gr-still { opacity: 1; animation: none; padding: 0; }
+.gr-look .gr-bulbs { gap: 4cqw; } .gr-look .gr-bulbs i { width: 7cqw; height: 7cqw; }
+.gr-look .gr-tick { right: 6px; top: 6px; }
+.gr-look.on .gr-tick { background: #8FE3FF; box-shadow: none; }
+
+/* GR-01 and GR-02 layout */
+.gr-cta { display: flex; flex-direction: column; gap: 4px; }
+.gr-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.gr-pick-it { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gr-pick { position: relative; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 160ms, opacity 160ms; opacity: .55; }
+.gr-pick.on { opacity: 1; box-shadow: 0 0 0 2px #8FE3FF, 0 0 18px -4px rgba(143, 227, 255, .7); }
+.gr-pick img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gr-vid { position: absolute; left: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .5); color: #fff; }
+.gr-vid .ic { width: 12px; height: 12px; }
+.gr-tick { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); color: #04121A; }
+.gr-pick.on .gr-tick { background: #8FE3FF; box-shadow: none; }
+.gr-tick .ic { width: 14px; height: 14px; }
+.gr-add { opacity: 1; display: grid; place-items: center; color: var(--text-2); background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.gr-add svg.ic { width: 26px; height: 26px; }
+.gr-thumb { width: 64px; flex: none; }
+.gr-thumb .gr-frame { border-radius: 10px; box-shadow: none; }
+
+/* motion off: a still frame (the first photo day, or the intro) */
+.app.static .gr-sc, .app.static .gr-sc *, .app.static .gr-prog i, .app.static .gr-seven i, .app.static .gr-bg * { animation: none !important; }
+.app.static .gr-bg b, .app.static .gr-drop { opacity: 0; }
+.app.static .gr-sc { opacity: 0; }
+.app.static .gr-sc.pv { opacity: 1; transform: none; }
+.app.static .gr-bulbs.anim i { background: #FFD27A; box-shadow: 0 0 2.6cqw #FFB54A; }
+.app.reduce-motion .gr-kb, .app.reduce-motion .gr-mv, .app.reduce-motion .gr-seven i, .app.reduce-motion .gr-glow i, .app.reduce-motion .gr-bg b, .app.reduce-motion .gr-light, .app.reduce-motion .gr-n > * { animation: none !important; }
+.app.reduce-motion .gr-on .gr-h { animation-name: grLit; }
+.app.reduce-motion .gr-grid .gr-ph { animation-name: grPopF; }
+@keyframes grPopF { 0% { opacity: 0; } 1.1%, 9% { opacity: 1; } 9.1%, 100% { opacity: 0; } }
+.app.reduce-motion .gr-sc { animation-name: grF1; }
+.app.reduce-motion .gr-sc.s2 { animation-name: grF2; }
+@keyframes grF1 { 0% { opacity: 0; } 1.6%, 8.33% { opacity: 1; } 9.8%, 100% { opacity: 0; } }
+@keyframes grF2 { 0% { opacity: 0; } 1.6%, 16.67% { opacity: 1; } 18.1%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .gr-kb, .gr-mv, .gr-seven i, .gr-glow i, .gr-bg b, .gr-light, .gr-n > * { animation: none !important; }
+  .gr-on .gr-h { animation-name: grLit; }
+  .gr-grid .gr-ph { animation-name: grPopF; }
+  .gr-sc { animation-name: grF1; }
+  .gr-sc.s2 { animation-name: grF2; }
+}
+.gr-pick-it .t-cap { text-align: center; }

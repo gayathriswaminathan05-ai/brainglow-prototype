@@ -9,7 +9,8 @@
       ['IT-01', 'Intro 1 of 3: swap scrolling for real life.'],
       ['IT-02', 'Intro 2 of 3: 2 minutes offline lights 1 minute of glow.'],
       ['IT-03', 'Intro 3 of 3: your chosen apps wait for your glow.'],
-      ['ON-02', 'Welcome. Start free with no account, or log in.'],
+      ['ON-02', 'Welcome. Start free, with no sign-up.'],
+      ['ON-02-back', 'New iPhone? Your glow comes back from your iCloud, with no sign-in.', 'Welcome back'],
       ['ON-03', 'One quick question: your age group. Everyone is welcome.', 'Which age group are you in?'],
       ['ON-04', 'Under 13? A parent approves it, and nothing leaves the phone.'],
       ['ON-05', 'What is kept and why, in plain words. Nothing is sold.'],
@@ -29,7 +30,6 @@
       ['ON-14', 'Optional: three useful notifications, and never any guilt.'],
       ['ON-15', 'Optional: a widget to see your glow at a glance.'],
       ['ON-16', 'Plus, if you like. Continue free is just as easy.'],
-      ['AU-02', 'Log in or create an account with Apple, Google or email.', 'Log in'],
     ]],
     ['Home', 'Your brain fills with 45 small bulbs as you earn glow. Each bulb holds 2 minutes, and all 45 lit turns it pink.', [
       ['HM-02', 'Your first Home: a dark brain, ready to light up.', 'Home, first time'],
@@ -102,11 +102,10 @@
       ['GS-06', 'A card to keep or share. Only what’s on the card is shared.', 'Glow Story: share'],
       ['SY-01', 'Open a paused app and the shield says something new each time.', 'Fresh shield'],
     ]],
-    ['Settings and account', 'Everything stays changeable. The core app is free; Plus adds deeper insights and brain styles.', [
+    ['Settings and Plus', 'Everything stays changeable. The core app is free; Plus adds deeper insights. Brain styles are earned, never sold.', [
       ['ST-01', 'Settings: blocking, goals, streak, widgets and more.'],
       ['ST-07', 'Your brain and motion: animations, sounds and appearance.'],
       ['ST-08', 'Pause or stop blocking, safely.'],
-      ['AU-01', 'An optional free account to back up your glow.'],
       ['ST-15', 'Brainglow Plus: ' + (BG.plus.hasTrial(true) ? BG.plus.days() + ' free on the yearly plan. ' : '') + 'The core stays free.'],
       ['ST-16', 'Apple confirms the purchase. Apple handles all payments.'],
       ['ST-18', 'Free trial started, with a reminder before it ends.'],

@@ -130,6 +130,7 @@
     ['Brain style', 'brainStyle', [['classic', 'Classic'], ['aurora', 'Aurora'], ['ember', 'Ember'], ['constellation', 'Constellation'], ['diya', 'Diya'], ['holi', 'Holi']]],
     ['Earned today', 'todayEarned', [[30, '30 of 60'], [55, '55 of 60'], [60, '60 of 60']]],
     ['Plan', 'plan', [['free', 'Free'], ['trial', 'Trial'], ['plus', 'Plus']]],
+    ['Store', 'store', [['IN', 'India ₹'], ['US', 'US $']]],
     ['Usage data', 'usageAvailable', [[true, 'Available'], [false, 'Not available']]],
     ['Morning note', 'morningNote', [[false, 'Off'], [true, 'On']]],
     ['Lock screen names', 'hideNames', [[false, 'Shown'], [true, 'Hidden']]],

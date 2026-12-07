@@ -23,7 +23,7 @@
      and coral edges drains from the top with a funnel dip, a pink-white heap grows in the bottom and a thin stream falls
      between them while the timer runs. When the activity timer is done a smiley squeezes out of the neck and floats in
      the bottom bulb. p is the share of the time that has passed (0 to 1). Coordinates are in the 420 × 700 image. */
-  const HG = 'img/hourglass.webp?v=20261201115323', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
+  const HG = 'img/hourglass.webp?v=20261207235653', CX = 211, NECK = 340, FLOOR = 536, f1 = (v) => v.toFixed(1);
   /* the inside of the glass, right side only (mirrored about CX), traced from the render */
   const TOP_R = [[308, 148], [314, 170], [307, 190], [299, 210], [297, 230], [291, 250], [277, 270], [262, 290], [245, 310], [232, 325], [223, 335], [217, 340]];
   const BOT_R = [[217, 340], [225, 350], [240, 365], [262, 385], [282, 405], [293, 425], [297, 450], [306, 475], [316, 495], [311, 515], [300, 532]];
@@ -61,7 +61,7 @@
     const done = () => { if (hgReady) return; hgReady = true; document.querySelectorAll('.hg.hg-loading').forEach(n => n.classList.remove('hg-loading')); };
     (pre.decode ? pre.decode() : Promise.reject()).then(done, () => { if (pre.complete) done(); else { pre.addEventListener('load', done); pre.addEventListener('error', done); } });
     setTimeout(done, 4000); /* never stay hidden on a very slow connection */
-    const head = new Image(); head.src = 'img/head-future.webp?v=20261201115323';
+    const head = new Image(); head.src = 'img/head-future.webp?v=20261207235653';
   }
   let hgN = 0;
   ui.hourglass = (p, inner, o) => {
@@ -121,6 +121,7 @@
     const box = svg.parentNode; if (box && box.dataset.run) box.classList.toggle('hg-live', g.p > 0 && g.p < 1);
     svg.dataset.p = g.p; svg._at = (typeof performance !== 'undefined' ? performance.now() : 0);
   };
+  ui.hgDraw = hgDraw; /* the landing page drives its own looping hourglass with it */
   const hgFinish = (svg) => { const box = svg.parentNode; if (box && !box.classList.contains('hg-done')) { box.classList.remove('hg-live'); box.classList.add('hg-done'); } };
   /* per tick (core tickBind): glide the sand from where it is to the new level over one tick (1 s), so it never steps */
   ui.hgSet = (svg, p) => {

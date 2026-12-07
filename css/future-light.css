@@ -1,0 +1,143 @@
+/* Brainglow Future, LIGHT (a trial, 6 Dec 2026). Only used by light-mock.html, on an .app that has data-look="light".
+   The head is light too, with no grey anywhere: the same rendered head is recoloured by an SVG filter (defined in light-mock.html)
+   into either a very light skin tone (data-head="skin", filter #fl-skin) or a pearl white whose shadows turn lavender and blush
+   (data-head="pearl", filter #fl-pearl). The lights are neon instead of pink, because pink and coral sink into a skin-tone head:
+   data-neon="cyan" (the default), "violet", or "mix" (cyan, violet and lime lights in turn). Glow can't be white bloom on a
+   light page, so it is coloured light: neon beads with a white-hot centre and a deep rim, a neon bloom around each, and a neon
+   aura that spills onto the page. Ink for text and the main button; the neon is the one accent. */
+.app[data-skin="future"][data-look="light"] {
+  /* the neon (cyan by default): n1 the white-hot tint, n2 the neon, n3 the deep rim, ink the readable text shade */
+  --n1: #E6FCFF; --n2: #16CFFF; --n3: #0091C7; --n-ink: #00719E; --n-unlit: #9FE0F2;
+  --lit-fill: url(#fl-lit-c); --halo-fill: url(#fl-halo-c); --glow-fill: url(#fl-glow-c);
+  /* the head: skin by default */
+  --head-filter: url(#fl-skin); --head-shadow: rgba(160, 96, 74, .2);
+  --brain-fill: #F7ECEE; --brain-line: #D7B4BC; --brain-fold: #DDBCC3;
+  --bg: #F5F5FA; --surface: rgba(255, 255, 255, .8); --surface-2: rgba(255, 255, 255, .92); --surface-3: rgba(22, 26, 44, .06);
+  --text: #0C0E19; --text-2: #4A4F66; --text-3: #7C8197; --line: rgba(22, 26, 44, .08); --line-strong: rgba(22, 26, 44, .16);
+  --primary: var(--n-ink); --primary-press: var(--n3); --on-primary: #fff; --primary-soft: color-mix(in srgb, var(--n2) 12%, transparent);
+  --glass: rgba(255, 255, 255, .72); --glass-strong: rgba(255, 255, 255, .86); --glass-line: rgba(22, 26, 44, .07); --scrim: rgba(20, 22, 36, .4);
+  --e1: inset 0 0 0 1px rgba(22, 26, 44, .06); --e2: 0 20px 44px -26px rgba(40, 30, 90, .35); --e3: 0 -16px 50px -24px rgba(40, 30, 90, .3);
+  --spill: color-mix(in srgb, var(--n2) 55%, transparent);
+  background: radial-gradient(120% 55% at 50% -8%, #FFFFFF 0%, #F6F6FB 50%, #EFEFF6 100%); color: var(--text);
+}
+.app[data-skin="future"][data-look="light"][data-neon="violet"] {
+  --n1: #F4EDFF; --n2: #9D5CFF; --n3: #6A2CF2; --n-ink: #5A1FD8; --n-unlit: #CDBBFF;
+  --lit-fill: url(#fl-lit-v); --halo-fill: url(#fl-halo-v); --glow-fill: url(#fl-glow-v);
+}
+.app[data-skin="future"][data-look="light"][data-neon="mix"] {
+  --n1: #EEF0FF; --n2: #6D6BFF; --n3: #463DE8; --n-ink: #3A30D2; --n-unlit: #C3C6F8;
+  --lit-fill: url(#fl-lit-c); --halo-fill: url(#fl-halo-c); --glow-fill: url(#fl-glow-v);
+}
+.app[data-skin="future"][data-look="light"][data-head="pearl"] {
+  --head-filter: url(#fl-pearl); --head-shadow: rgba(120, 96, 130, .16);
+  --brain-fill: #F4F1FC; --brain-line: #C2B8E8; --brain-fold: #CEC6EE;
+}
+.app[data-skin="future"][data-look="light"] .screen:not(.scene-bg) { background: radial-gradient(120% 55% at 50% -8%, #FFFFFF 0%, #F6F6FB 50%, #EFEFF6 100%); }
+.app[data-skin="future"][data-look="light"] .screen.scene-bg { background: var(--bg); color: var(--text); }
+
+/* the scene: a white sky, a neon horizon glow and a faint neon grid floor, in place of the deep-space void */
+.app[data-skin="future"][data-look="light"] .scene > svg { opacity: 0; }
+.app[data-skin="future"][data-look="light"] .scene {
+  background:
+    radial-gradient(90% 16% at 50% 74.6%, color-mix(in srgb, var(--n2) 22%, transparent), transparent 70%),
+    radial-gradient(70% 40% at 50% 8%, color-mix(in srgb, var(--n2) 10%, transparent), transparent 70%),
+    linear-gradient(180deg, #FAFAFD 0%, #F4F4F9 58%, color-mix(in srgb, var(--n2) 7%, #F6F6FA) 74.6%, #F4F4F8 100%); }
+.app[data-skin="future"][data-look="light"] .scene::after { content: ""; position: absolute; left: -40%; right: -40%; top: 74.6%; height: 230px; pointer-events: none;
+  border-top: 1px solid color-mix(in srgb, var(--n2) 50%, transparent);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--n3) 15%, transparent) 0 1px, transparent 1px 64px), repeating-linear-gradient(0deg, color-mix(in srgb, var(--n3) 12%, transparent) 0 1px, transparent 1px 40px);
+  transform: perspective(420px) rotateX(60deg); transform-origin: top center;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); }
+/* the brain's light falls on the page: a neon aura that grows with the glow you hold */
+.app[data-skin="future"][data-look="light"] .worldlight { background:
+  radial-gradient(46% 25% at var(--wx, 50%) var(--wy, 30%), color-mix(in srgb, var(--n2) calc((.08 + var(--g) * .3) * 100%), transparent) 0%, color-mix(in srgb, var(--n2) calc(var(--g) * 10%), transparent) 48%, transparent 76%); mix-blend-mode: multiply; }
+.app[data-skin="future"][data-look="light"] .scene-fade { background: linear-gradient(rgba(245, 245, 250, 0), rgba(245, 245, 250, .85)); }
+
+/* the head: the same rendered head recoloured (skin or pearl, no grey), drawn solid, with a soft warm contact shadow and a neon glow */
+.app[data-skin="future"][data-look="light"] svg image[href*="head-future"] { opacity: 1; filter: var(--head-filter); }
+.app[data-skin="future"][data-look="light"] .mindwrap { filter: drop-shadow(0 22px 20px var(--head-shadow)) drop-shadow(0 0 26px color-mix(in srgb, var(--n2) 30%, transparent)); }
+/* the brain inside the glass: a pale glassy tint with soft outlines, so the neon has something to stand out from */
+.app[data-skin="future"][data-look="light"] .mind-head .mind-g > g:first-of-type > path:nth-of-type(1) { fill: var(--brain-fill); fill-opacity: .72; stroke: var(--brain-line); stroke-opacity: .7; }
+.app[data-skin="future"][data-look="light"] .mind-head .mind-g > g:first-of-type > path:nth-of-type(2) { stroke: var(--brain-fold); stroke-opacity: .55; }
+.app[data-skin="future"][data-look="light"] .mind-head .mind-g > g:first-of-type > path:nth-of-type(3) { fill: var(--glow-fill); mix-blend-mode: multiply !important; }
+/* lit lights: neon beads with a white-hot centre and a deep rim, in a neon bloom; the lines between lit lights carry the neon.
+   Unlit lights: pale neon beads on faint neon lines (no grey) */
+.app[data-skin="future"][data-look="light"] .mind-head .bulb.is-on { fill: var(--lit-fill); stroke: var(--n3); stroke-width: .7; }
+.app[data-skin="future"][data-look="light"] .mind-head .bulb:not(.is-on) { fill: var(--n-unlit); fill-opacity: 1; }
+.app[data-skin="future"][data-look="light"] .mind-head .bulb:not(.is-on) + circle { fill: #fff; opacity: .95; }
+.app[data-skin="future"][data-look="light"] .mind-head .mind-halos { mix-blend-mode: normal !important; }
+.app[data-skin="future"][data-look="light"] .mind-head circle[fill^="url(#nh"] { fill: var(--halo-fill); }
+.app[data-skin="future"][data-look="light"] .mind-head .mind-halos circle[fill^="url(#nb"] { display: none; }
+.app[data-skin="future"][data-look="light"] .mind-head .nh-edges line[stroke-width=".6"] { stroke: var(--n-unlit); stroke-opacity: .8; }
+.app[data-skin="future"][data-look="light"] .mind-head .nh-edges line[stroke-width="2.6"] { stroke: var(--n2); stroke-opacity: .35; }
+.app[data-skin="future"][data-look="light"] .mind-head .nh-edges line[stroke-width=".9"] { stroke: var(--n3); }
+/* the band at eye level fills with the neon */
+.app[data-skin="future"][data-look="light"] .mind-head path[stroke="#FF6F86"] { stroke: var(--n3); }
+.app[data-skin="future"][data-look="light"] .mind-head path[stroke="#FFD2A6"] { stroke: var(--n2); }
+/* mixed neon: the lights take cyan, violet and lime in turn (in lighting order), each with its own bloom */
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .mind-head .mind-bulbs > g:nth-child(3n+2) .bulb.is-on { fill: url(#fl-lit-v); stroke: #6A2CF2; }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .mind-head .mind-bulbs > g:nth-child(3n) .bulb.is-on { fill: url(#fl-lit-l); stroke: #3E9E00; }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .mind-head .mind-bulbs > g:nth-child(3n+1) .bulb.is-on { stroke: #0091C7; }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .mind-head .mind-halos > circle:nth-child(3n+2) { fill: url(#fl-halo-v); }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .mind-head .mind-halos > circle:nth-child(3n) { fill: url(#fl-halo-l); }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .mind-head .nh-edges line[stroke-width=".9"] { stroke: #5A5CF5; }
+/* a few labels carry white as an inline colour (written for dark scenes); on the light page they become ink grey */
+.app[data-skin="future"][data-look="light"] .screen [style*="color:rgba(255,255,255"], .app[data-skin="future"][data-look="light"] .screen [style*="color:#fff"] { color: var(--text-2) !important; }
+
+/* text and small labels: ink */
+.app[data-skin="future"][data-look="light"] .on-scene .t-cap, .app[data-skin="future"][data-look="light"] .on-scene .t-micro,
+.app[data-skin="future"][data-look="light"] .glasscard .t-cap { color: var(--text-2); }
+.app[data-skin="future"][data-look="light"] .t-micro, .app[data-skin="future"][data-look="light"] .section-label,
+.app[data-skin="future"][data-look="light"] .on-scene .section-label { color: #8A8FA4; }
+.app[data-skin="future"][data-look="light"] .on-scene .balance .sub { color: var(--text-2); }
+.app[data-skin="future"][data-look="light"] .balance .num { color: var(--text); }
+.app[data-skin="future"][data-look="light"] .pill-glass, .app[data-skin="future"][data-look="light"] .pill-glass.off { color: var(--text); }
+.app[data-skin="future"][data-look="light"] .txtbtn, .app[data-skin="future"][data-look="light"] .on-scene .txtbtn { color: var(--n-ink); }
+.app[data-skin="future"][data-look="light"] .sb.light { color: var(--text); }
+.app[data-skin="future"][data-look="light"] .homebar.light { color: var(--text); }
+
+/* surfaces: frosted white glass, hairline border, a soft shadow */
+.app[data-skin="future"][data-look="light"] .card, .app[data-skin="future"][data-look="light"] .list, .app[data-skin="future"][data-look="light"] .tile,
+.app[data-skin="future"][data-look="light"] .bs-tile, .app[data-skin="future"][data-look="light"] .win, .app[data-skin="future"][data-look="light"] .plan,
+.app[data-skin="future"][data-look="light"] .glasscard {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .74)); color: var(--text); border: 0;
+  box-shadow: inset 0 0 0 1px rgba(22, 26, 44, .06), inset 0 1px 0 #fff, 0 14px 32px -22px rgba(40, 30, 90, .3); }
+.app[data-skin="future"][data-look="light"] .lrow .lead, .app[data-skin="future"][data-look="light"] .hx-ic { background: rgba(22, 26, 44, .05); box-shadow: none; }
+.app[data-skin="future"][data-look="light"] .lrow + .lrow::before { background: rgba(22, 26, 44, .07); }
+.app[data-skin="future"][data-look="light"] .topbar:not(.clear) { background: linear-gradient(180deg, rgba(247, 247, 251, .94), rgba(247, 247, 251, .7) 75%, rgba(247, 247, 251, 0)); }
+.app[data-skin="future"][data-look="light"] .seg { background: rgba(22, 26, 44, .06); }
+.app[data-skin="future"][data-look="light"] .seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 0 rgba(22, 26, 44, .04), 0 6px 14px -8px rgba(40, 30, 90, .35); }
+
+/* buttons: ink is the main action (with a neon glow under it), frosted white the second; the neon stays for links */
+.app[data-skin="future"][data-look="light"] .btn-primary, .app[data-skin="future"][data-look="light"] .btn-light {
+  background: #0C0E19; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 14px 30px -14px var(--spill); }
+.app[data-skin="future"][data-look="light"] .btn-secondary, .app[data-skin="future"][data-look="light"] .btn-glass {
+  background: rgba(255, 255, 255, .82); color: var(--text); box-shadow: inset 0 0 0 1px rgba(22, 26, 44, .1), 0 10px 24px -18px rgba(40, 30, 90, .4); }
+.app[data-skin="future"][data-look="light"] .iconbtn.glass, .app[data-skin="future"][data-look="light"] .iconbtn.filled {
+  background: rgba(255, 255, 255, .8); color: var(--text); box-shadow: inset 0 0 0 1px rgba(22, 26, 44, .08), 0 8px 20px -14px rgba(40, 30, 90, .4); }
+.app[data-skin="future"][data-look="light"] .tabbar, .app[data-skin="future"][data-look="light"] .tabbar.on-scene {
+  background: rgba(255, 255, 255, .74); color: var(--text); box-shadow: inset 0 0 0 1px rgba(22, 26, 44, .07), 0 18px 40px -22px rgba(40, 30, 90, .45); }
+.app[data-skin="future"][data-look="light"] .tab, .app[data-skin="future"][data-look="light"] .tabbar.on-scene .tab { color: #7C8197; }
+.app[data-skin="future"][data-look="light"] .tab.on, .app[data-skin="future"][data-look="light"] .tabbar.on-scene .tab.on { color: var(--text); background: #fff; box-shadow: inset 0 0 0 1px rgba(22, 26, 44, .06), 0 6px 16px -10px rgba(40, 30, 90, .4); }
+
+/* lit things: saturated neon with a neon shadow, which reads as light on a pale page */
+.app[data-skin="future"][data-look="light"] .bulbs-line, .app[data-skin="future"][data-look="light"] .on-scene .bulbs-line { background: rgba(22, 26, 44, .08); box-shadow: inset 0 0 0 1px rgba(22, 26, 44, .04); }
+.app[data-skin="future"][data-look="light"] .bulbs-line i { background: linear-gradient(90deg, var(--n1), var(--n2) 55%, var(--n3)); box-shadow: 0 0 10px var(--spill), 0 0 2px var(--n3); }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .bulbs-line i { background: linear-gradient(90deg, #3FE3FF, #9D5CFF 55%, #8EEB2A); }
+.app[data-skin="future"][data-look="light"] .meter { background: rgba(22, 26, 44, .07); }
+.app[data-skin="future"][data-look="light"] .meter.amber i { background: linear-gradient(90deg, #FFD98A, #F0A92B); box-shadow: 0 0 10px rgba(240, 169, 43, .55); }
+.app[data-skin="future"][data-look="light"] .meter:not(.amber) i { background: linear-gradient(90deg, #9FE3FA, #3FB4E0); box-shadow: 0 0 10px rgba(63, 180, 224, .5); }
+
+/* Insights bars: past days are frosted neon glass lit from inside, today burns bright with light spilling around it */
+.app[data-skin="future"][data-look="light"] .bars .b i:not(.na) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--n2) 62%, white), color-mix(in srgb, var(--n2) 26%, transparent) 92%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 1px color-mix(in srgb, var(--n2) 30%, transparent), 0 10px 18px -12px var(--spill); }
+.app[data-skin="future"][data-look="light"] .bars .b.today i:not(.na) {
+  background: linear-gradient(180deg, var(--n1) 0%, var(--n2) 38%, var(--n3) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 22px -2px var(--spill), 0 16px 34px -10px var(--spill); }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .bars .b i:not(.na) {
+  background: linear-gradient(180deg, rgba(110, 230, 255, .7), rgba(157, 92, 255, .28) 92%) !important; }
+.app[data-skin="future"][data-look="light"][data-neon="mix"] .bars .b.today i:not(.na) {
+  background: linear-gradient(180deg, #F2FFE0 0%, #9BF03A 30%, #3FE3FF 62%, #7B5CFF 100%) !important; }
+.app[data-skin="future"][data-look="light"] .bars .b i.na { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--n3) 24%, transparent) 0 4px, transparent 4px 8px) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n3) 26%, transparent); }
+.app[data-skin="future"][data-look="light"] .bars .b small { color: #7C8197; }
+.app[data-skin="future"][data-look="light"] .bars .b.today small { color: var(--n-ink); text-shadow: none; font-weight: 600; }

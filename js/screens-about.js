@@ -4,8 +4,7 @@
 (function () {
   const A = ART, ui = BG.ui, S = BG.screen;
   const STEPS = 13;
-  const check = `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff">${A.icon('check', 'sm')}</span>`;
-  const ring = '<span style="width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong)"></span>';
+  const check = ui.choice(true), ring = ui.choice(false); /* the shared selection mark (C43) */
   const ob = () => BG.state.ob;
   const head = (n, title, cap) => `${ui.topbar({ left: 'back', progress: [n, STEPS] })}
       <div class="scroll with-cta stack g5" style="padding-top:110px"><div class="stack g2"><div class="t-title">${title}</div>${cap ? `<div class="t-cap">${cap}</div>` : ''}</div>`;
@@ -43,7 +42,7 @@
       interactions: ['The keyboard opens with the field focused. Return or Continue moves on. Skip moves on without a name.'],
       a11y: 'The field is labelled "First name, optional". Skip is a real button.', responsive: 'Pinned buttons stay above the keyboard.' },
     render: (s) => `${head(3, 'What\'s your first name?', 'Optional. It stays on this iPhone.')}
-        <div class="field"><label for="obNameIn">First name <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><div class="box"><input id="obNameIn" data-input="obName" value="${ui.esc(s.ob.name || '')}" placeholder="Your name" autocomplete="given-name" maxlength="30" aria-label="First name, optional"></div></div>
+        <div class="field"><label for="obNameIn">First name <span class="opt">(optional)</span></label><div class="box"><input id="obNameIn" data-input="obName" value="${ui.esc(s.ob.name || '')}" placeholder="Your name" autocomplete="given-name" maxlength="30" aria-label="First name, optional"></div></div>
       </div>
       <div class="cta">${ui.btn('Continue', { go: 'ON-06' })}<button class="btn btn-ghost" style="align-self:center" data-act="obSkipName">Skip</button></div>` });
   BG.actions.obSkipName = () => { ob().name = ''; BG.go('ON-06'); };
@@ -95,7 +94,7 @@
       a11y: 'Rows read as "1 hour, suggested, a proper break, every day".', responsive: 'Rows grow with text size.' },
     render: () => `${head(8, 'How much screen-free time do you want each day?', 'Time on offline activities, away from any screen. Your daily goal; change it any time.')}
         ${single('back', [[30, '30 minutes', 'A walk, or a chapter of a book'], [60, '1 hour', '<strong style="color:var(--text);font-weight:600">Suggested.</strong> A proper break, every day'], [120, '2 hours', 'An evening back'], [180, '3 hours', 'Glow stops at 2 hours a day. The rest still counts as offline time.']])}
-        <div class="t-cap">About an hour leaves room for the 20 to 45 minutes of movement the WHO suggests, plus something calm.</div>
+        <div class="t-cap">About an hour leaves room for the 20 to 45 minutes of movement the WHO suggests for adults, plus something calm.</div>
       </div>${next('back', 'ON-23')}` });
 
   /* ---------- ON-23 Bedtime (C32) ----------
@@ -167,7 +166,7 @@
             <div class="t-hero" role="heading" aria-level="1">${goal[0].toUpperCase() + goal.slice(1)} offline a day</div>
             <div class="t-body" style="color:rgba(255,255,255,.86)">That lights <span data-plan-n>${bulbs}</span> bulbs${bulbs >= 30 ? ', the most in a day' : ''}.</div>
           </div>
-          <div class="stack g2" style="align-items:center;margin-top:6px">${lines.map(l => `<div class="check-li">${A.icon('check', 'sm')}<span>${l}</span></div>`).join('')}</div>
+          <div class="stack g2" style="align-items:flex-start;align-self:center;margin-top:6px">${lines.map(l => `<div class="check-li">${A.icon('check', 'sm')}<span>${l}</span></div>`).join('')}</div>
         </div>
       </div>
       <div class="cta clear on-scene">${ui.btn('Continue', { kind: 'light', act: 'obPromise' })}</div>`;

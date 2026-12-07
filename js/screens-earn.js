@@ -250,7 +250,7 @@
       <div class="scroll with-cta" style="padding-top:110px"><div class="stack g5">
         ${d.err === 'limit' ? ui.banner('error', `<b>You have ${s.custom.length} activities, the most you can keep.</b> Archive one to add another. Its history and glow stay.`) : ''}
         <div class="field ${bad ? 'bad' : ''}">
-          <div class="row between"><label>Name <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><span class="count" data-count ${len > 40 ? 'style="color:var(--error)"' : ''}>${len}/40</span></div>
+          <div class="row between"><label>Name <span class="opt">(optional)</span></label><span class="count" data-count ${len > 40 ? 'style="color:var(--error)"' : ''}>${len}/40</span></div>
           <div class="box"><input data-input="acDraftName" data-auto="${d.named ? '' : '1'}" value="${ui.esc(val)}" placeholder="${ui.esc(autoName(s, d.cat))}" autocomplete="off" aria-label="Name, optional" aria-describedby="draftHelp" aria-invalid="${bad}"></div>
           <span class="help" id="draftHelp" data-help ${bad ? 'role="alert"' : ''}>${help}</span>
         </div>
@@ -426,6 +426,8 @@
   BG.actions.proofHealthNo = () => { BG.closeSheet(true); BG.state.health = 'denied'; BG.refresh(); BG.toast('No problem. Your word is enough.'); };
   BG.actions.proofStepsOff = () => { if (BG.state.task) { delete proofOf(BG.state.task).steps; BG.refresh(); } };
   BG.actions.proofShoot = () => { if (!BG.state.task) return BG.closeSheet(); proofOf(BG.state.task).photo = true; BG.closeSheet(); setTimeout(BG.refresh, BG.state.reduceMotion ? 0 : 260); BG.toast('Photo added. It stays on this phone.'); };
+  /* weekly reel (C47): keep activity photos until Sunday's reel instead of 24 hours. Off by default; remembered. */
+  BG.actions.proofKeep = (el) => { const on = !BG.state.reelKeep; BG.state.reelKeep = on; el.classList.toggle('on', on); el.setAttribute('aria-checked', on); const sub = document.querySelector('.app [data-keep-sub]'); if (sub) sub.textContent = on ? 'Kept on this phone until Sunday' : 'Deleted after 24 hours'; };
   BG.actions.proofPhotoOff = () => { if (BG.state.task) { proofOf(BG.state.task).photo = false; BG.refresh(); } };
   BG.actions.proofNoteOpen = () => { if (!BG.state.task) return; proofOf(BG.state.task).noteOpen = true; BG.refresh(); setTimeout(() => { const i = document.querySelector('.app .pf-input'); if (i) i.focus({ preventScroll: true }); }, 60); };
   BG.actions.proofNote = (el, v) => {
@@ -435,9 +437,10 @@
   BG.sheet('proofCamera', (s) => {
     const t = BG.task(s.task ? s.task.id : s.sel.task);
     return `<div class="stack g4">
-      <div class="stack g1"><div class="t-head">Add a photo</div><div class="t-cap">It stays on this phone and is deleted after 24 hours. Brainglow never uploads it, and it never changes your glow.</div></div>
+      <div class="stack g1"><div class="t-head">Add a photo</div><div class="t-cap">It stays on this phone. Brainglow never uploads it, and it never changes your glow.</div></div>
       <div class="cam" aria-hidden="true"><div class="scene">${A.scene(t.scene)}</div><i class="cc tl"></i><i class="cc tr"></i><i class="cc bl"></i><i class="cc br"></i><span class="cam-hint">${CAM_HINT[t.cat] || 'What you did'}</span></div>
       <div class="row" style="justify-content:center"><button class="shutter" data-act="proofShoot" aria-label="Take photo"></button></div>
+      ${BG.REEL ? `<div class="row between g3"><div class="stack" style="min-width:0"><b style="font-weight:600">Keep for my weekly reel</b><span class="t-cap" data-keep-sub>${s.reelKeep ? 'Kept on this phone until Sunday' : 'Deleted after 24 hours'}</span></div>${ui.toggle(!!s.reelKeep, { act: 'proofKeep', label: 'Keep for my weekly reel' })}</div>` : ''}
       ${ui.btn('Cancel', { kind: 'ghost', closeSheet: true })}
     </div>`;
   });
@@ -450,7 +453,7 @@
       : p.steps ? row('heart', `${p.steps.toLocaleString('en-IN')} steps`, `From ${BG.P.health()}, during this session`, btn('Added', 'proofStepsOff', true, 'aria-pressed="true" aria-label="Remove steps"'))
       : row('heart', `Steps from ${BG.P.health()}`, `Only steps from this ${min}-minute session`, btn('Add', 'proofSteps'));
     const photo = p.photo
-      ? row('eye', 'Photo added', 'On this phone for 24 h', `<span class="pf-thumb" aria-hidden="true">${A.cat(t.cat, 38)}</span>${btn('Remove', 'proofPhotoOff')}`)
+      ? row('eye', 'Photo added', BG.REEL && s.reelKeep ? 'On this phone until Sunday, for your reel' : 'On this phone for 24 h', `<span class="pf-thumb" aria-hidden="true">${A.cat(t.cat, 38)}</span>${btn('Remove', 'proofPhotoOff')}`)
       : row('eye', 'Add a photo', 'Stays on this phone · deleted in 24 h', `<button class="pf-btn" data-sheet="proofCamera">Add</button>`);
     const noteOpen = p.noteOpen || (p.note && p.note.length);
     const note = noteOpen
@@ -474,7 +477,7 @@
       </div></div>
       <div class="cta clear">${ui.btn('I did this', { kind: 'light', act: 'acDidIt', icon: 'check' })}<button class="txtbtn" style="align-self:center" data-act="acKeepGoing">${k.done ? 'Back to the timer' : 'Not yet, keep going'}</button></div>`;
   }
-  const PROOF_STATES = ['Proof, none added (default): rows offer Add; the pill reads "Self-reported. Your word is the record."', 'Movement activity: a Steps row reads this session’s steps from Apple Health after a one-time permission; "Added" removes them', 'Health access denied: the Steps row explains how to turn it on, with no button', 'Photo added: a thumbnail, "Stays on this phone · deleted in 24 h" and Remove', 'Note open: a one-line field (80 characters) with a category prompt, e.g. "What did you read or work on?"', 'With proof: the pill reads "Self-reported, with 2,080 steps · photo"'];
+  const PROOF_STATES = ['Proof, none added (default): rows offer Add; the pill reads "Self-reported. Your word is the record."', 'Movement activity: a Steps row reads this session’s steps from Apple Health after a one-time permission; "Added" removes them', 'Health access denied: the Steps row explains how to turn it on, with no button', 'Photo added: a thumbnail, "On this phone for 24 h" (version 1.1: or "On this phone until Sunday, for your reel" when kept for the weekly reel, C47) and Remove', 'Note open: a one-line field (80 characters) with a category prompt, e.g. "What did you read or work on?"', 'With proof: the pill reads "Self-reported, with 2,080 steps · photo"'];
   S({ id: 'AC-14', name: 'Did you do it?', group: 'Activities', wf: 'AC-14', scene: timerScene, ambient: 4, fade: true, light: true,
     demo: { task: { id: 'reading', planned: 20, elapsed: 1200, paused: true, done: false, earnedShown: 10 } },
     spec: { purpose: 'Record the person’s own confirmation and credit it exactly once (U9).',
@@ -491,10 +494,10 @@
     render: didRender });
   S({ id: 'AC-14-photo', name: 'Add a photo (camera)', group: 'Activities', wf: 'AC-14', kind: 'sheet', under: 'AC-14', sheet: 'proofCamera', demo: { task: { id: 'reading', planned: 20, elapsed: 1200, paused: true, done: false, earnedShown: 10 } },
     render: (s) => BG.sheets.proofCamera(s, {}),
-    spec: { purpose: 'Take a photo as optional proof. It stays on this phone, is deleted after 24 hours and never changes glow.',
-      layout: 'Bottom sheet over the confirm screen: title and one line, a 4:3 viewfinder (the activity scene stands in for the camera feed) with corner guides and a hint, a 72 pt shutter, Cancel.',
-      components: ['Bottom sheet', 'Viewfinder', 'Shutter button', 'Text button'],
-      states: ['Viewfinder', 'Camera access denied: the sheet explains how to allow it in Settings and offers a note instead', 'Captured: the sheet closes and the proof card shows a thumbnail'],
+    spec: { purpose: 'Take a photo as optional proof. It stays on this phone, is deleted after 24 hours (from version 1.1, the person can keep it until Sunday for the weekly reel) and never changes glow.',
+      layout: 'Bottom sheet over the confirm screen: title and one line, a 4:3 viewfinder (the activity scene stands in for the camera feed) with corner guides and a hint, a 72 pt shutter, a "Keep for my weekly reel" switch row with its retention line (version 1.1 only), Cancel.',
+      components: ['Bottom sheet', 'Viewfinder', 'Shutter button', 'Switch', 'Text button'],
+      states: ['Viewfinder', 'Keep for my weekly reel (version 1.1 only), off (default): the photo is deleted after 24 hours', 'Keep for my weekly reel, on: kept on this phone until Sunday’s reel is made, then deleted; the choice is remembered for next time (C47)', 'Camera access denied: the sheet explains how to allow it in Settings and offers a note instead', 'Captured: the sheet closes and the proof card shows a thumbnail'],
       interactions: ['The shutter flashes white (120 ms), the sheet closes (240 ms) and a toast says "Photo added. It stays on this phone."', 'No gallery picker: photos must be taken now, which keeps proof about this session.'],
       a11y: 'Shutter is a labelled button ("Take photo"). The hint text describes what to photograph.',
       responsive: 'The viewfinder keeps 4:3 and shrinks on small phones; the shutter stays 72 pt.' } });
@@ -642,11 +645,12 @@
   BG.sheet('wlEntry', (s) => {
     const l = s.ledger[s.sel.entry || 0] || s.ledger[0] || { t: 'Today, 4:10 pm', what: 'Reading', d: 10, kind: 'earn' };
     const sec = l.sec !== undefined ? l.sec : Math.abs(l.d) * 60, id = 'ev_' + hash(l.t + l.what + l.d);
-    const label = { earn: 'Earned', spend: 'Spent', expire: 'Faded' }[l.kind] || 'Entry';
+    const label = { earn: 'Earned', spend: 'Spent', expire: 'Faded', gift: 'Welcome glow' }[l.kind] || 'Entry';
     const rows = l.kind === 'earn' ? [['When', l.t], ['Exact amount', fmtSec(sec)], ['Session', `${l.session || Math.abs(l.d) * 2} min, self-reported`], ...(l.proof ? [['Proof', proofLabel(l.proof)]].concat(l.proof.note ? [['Note', `“${ui.esc(l.proof.note)}”`]] : []).concat(l.proof.photo ? [['Photo', `On this phone until ${fadeAt(l.t).toLowerCase()}`]] : []) : [['Proof', 'None (optional)']]), ['Fades', fadeAt(l.t)], ['Event', 'Earned · activity'], ['Rule', 'Earn rules v3 (2 min = 1)'], ['Event ID', id]]
+      : l.kind === 'gift' ? [['When', l.t], ['Amount', `${l.d} min`], ['Why', 'A one-time welcome, so you can try an unlock'], ['Counts toward today’s limit', 'No'], ['Fades', fadeAt(l.t)], ['Event ID', id]]
       : l.kind === 'spend' ? [['When', l.t], ['Exact amount', fmtSec(sec)], ['Window', `${Math.abs(l.d)} min · ${ui.esc(l.what.split(' · ')[0])}`], ['Taken from', 'Oldest glow first'], ['Event', 'Spent · unlock'], ['Rule', 'Unlock rules v2'], ['Event ID', id]]
       : [['When', l.t], ['Exact amount', fmtSec(sec)], ['Why', '24 h after earning'], ['Event', 'Faded · expiry'], ['Rule', 'Glow rules v3 (24 h)'], ['Event ID', id]];
-    const note = { earn: 'Your balance shows whole minutes. The exact seconds are kept, so two 5-minute sessions make 5 min.', spend: 'The whole window was taken when your phone confirmed the unlock. Ending early doesn’t refund glow.', expire: 'Unused glow fades 24 hours after it was earned. Spending always uses the oldest glow first.' }[l.kind] || '';
+    const note = { earn: 'Your balance shows whole minutes. The exact seconds are kept, so two 5-minute sessions make 5 min.', spend: 'The whole window was taken when your phone confirmed the unlock. Ending early doesn’t refund glow.', expire: 'Unused glow fades 24 hours after it was earned. Spending always uses the oldest glow first.', gift: 'Given once, at the end of set-up. It doesn’t count toward your daily earning limit and fades after 24 hours like any glow.' }[l.kind] || '';
     return `<div class="stack g4">
       <div class="row between"><span class="t-micro">${label}</span><span class="pill pill-on">${A.icon('phone', 'sm')}Saved on this phone</span></div>
       <div class="stack g1"><div style="font-family:var(--mono);font-weight:500;font-size:40px;line-height:44px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:${l.d > 0 ? 'var(--ok)' : 'var(--text)'}">${signed(l.d)} min</div><div class="t-body">${ui.esc(l.what)}</div></div>

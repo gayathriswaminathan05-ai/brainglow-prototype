@@ -72,7 +72,7 @@
         </div>
         <div class="stack g3"><div class="section-label">Collection · ${earnedN(s)} of ${EARN.length + SEASONS.length}</div>
           <div class="bs-grid">${EARN.map(([key, label, p]) => tile(s, key, label, p)).join('')}${SEASONS.map(([key, fest, rule, short, when]) => tile(s, key, (s.styleEarned || {})[key] ? short : short)).join('')}</div></div>
-        <p class="t-cap" style="margin:0">Styles change colour and light only. Same 45 lights, same rules.</p>
+        <p class="t-cap" style="margin:0">Styles are earned by living, never bought. They change colour and light only. Same 45 lights, same rules.</p>
         <button class="txtbtn" style="align-self:flex-start" data-act="bsDemo">Prototype only: show the moment Aurora is earned</button>
       </div></div>`;
     } });

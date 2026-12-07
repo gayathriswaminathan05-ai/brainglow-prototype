@@ -48,7 +48,18 @@
   /* Brainglow Plus: every price and the trial length live here, so a pricing change is one edit.
      trialPlan 'yearly' means only the yearly plan has the free trial (monthly is charged straight away); 'both' gives it to both.
      trialDays 0 means no free trial (the paywall then says "Subscribe"). Dates count from the demo day, 30 Nov 2026. */
-  BG.PLUS = { trialDays: 7, trialPlan: 'yearly', monthly: '₹199', yearly: '₹1,499', yearlyPerMonth: '₹125' };
+  BG.PLUS = { trialDays: 7, trialPlan: 'yearly' };
+  /* Prices per App Store storefront (docs/launch/02 §3.1). The real app shows StoreKit's Product.displayPrice, so the price
+     always matches the person's storefront and Apple's purchase sheet; here state.store picks the storefront (Simulate › Store).
+     US prices are set by hand, not converted from rupees: $5.99 a month sits with Jomo and Forest, $34.99 a year between Jomo
+     ($29.99) and ClearSpace ($44.99), far under Opal ($99.99). */
+  BG.STORES = {
+    IN: { name: 'India', monthly: '₹199', yearly: '₹1,499', yearlyPerMonth: '₹125' },
+    US: { name: 'United States', monthly: '$5.99', yearly: '$34.99', yearlyPerMonth: '$2.92' },
+  };
+  ['monthly', 'yearly', 'yearlyPerMonth'].forEach(k => Object.defineProperty(BG.PLUS, k, {
+    enumerable: true, get: () => (BG.STORES[BG.state && BG.state.store] || BG.STORES.IN)[k],
+  }));
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const amount = (p) => Number(String(p).replace(/[^0-9.]/g, '')) || 0;
   const dayAt = (n, year) => { const d = new Date(2026, 10, 30 + n); return `${d.getDate()} ${MON[d.getMonth()]}${year === false ? '' : ' ' + d.getFullYear()}`; };
@@ -70,7 +81,7 @@
 
   /* ---------------- state ---------------- */
   BG.base = () => ({
-    goals: ['focus', 'calm'], blocking: 'on', plan: 'free',
+    goals: ['focus', 'calm'], blocking: 'on', plan: 'free', store: 'IN',
     balance: 25, todayEarned: 30, todaySpent: 5, earnCap: 60, spendCap: 60, jarCap: 90, expiring: { n: 6, label: '1 h 40 m' },
     restricted: BG.APPS_RESTRICTED.slice(), essentials: ['Phone', 'Messages', 'Maps', 'Bank', 'WhatsApp'],
     custom: [{ id: 'c1', name: 'Guitar practice', cat: 'create', dur: 30, custom: true, scene: 'dusk', pose: 'idle' }],
@@ -89,7 +100,7 @@
     streak: { days: 9, last: 0, best: 14, restLeft: 1, show: true, week: ['done', 'done', 'rest', 'done', 'done', 'done', 'today'] },
     notif: { done: true, fade: true, unlock: true, status: 'unknown' },
     health: 'unknown',
-    /* age range from Apple's Declared Age Range (or chosen): '18+', '13-17' or 'u13'. Under 18: no analytics, no account prompt, no buddies */
+    /* age range from Apple's Declared Age Range (or chosen): '18+', '13-17' or 'u13'. Under 18: no analytics, no buddies */
     ageRange: '18+', ageChosen: null, ageShared: false, ageManual: false, parentOk: false,
     /* wind-down (bedtime): times, days (Mon..Sun), which apps, Gentle or Firm, heads-up, Sleep Focus */
     wd: { on: false, active: false, start: '22:30', end: '6:30', days: [1, 1, 1, 1, 1, 1, 1], apps: 'paused', mode: 'gentle', heads: true, focus: false },
@@ -100,7 +111,7 @@
     ],
     /* buddies only ever see activity-based data, never anything derived from Screen Time (Apple DPLA 3.3.3(P)) */
     share: { streak: true, glow: true, together: true, paused: false },
-    priv: { appLock: false, crash: true, icloud: true },
+    priv: { appLock: false, crash: false, icloud: true }, /* crash reports opt-in with usage stats on ON-05 (C42) */
   });
   BG.state = BG.base();
   BG.allTasks = () => BG.TASKS.concat(BG.state.custom);
@@ -152,7 +163,10 @@
     const a = ui.attrs({ 'data-go': o.go, 'data-act': o.act, 'data-sheet': o.sheet, 'data-set': o.set, 'data-mode': o.mode, ...(o.data || {}) });
     return `<${tag} class="lrow" ${a}>${o.lead ? `<span class="lead" ${o.leadBg ? `style="background:${o.leadBg}"` : ''}>${o.lead}</span>` : ''}<span class="tx"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</span><span class="trail">${o.val !== undefined ? `<span class="val ${o.valCls || ''}">${o.val}</span>` : ''}${o.trail !== undefined ? o.trail : (tag === 'button' ? A.icon('chev', 'sm') : '')}</span></${tag}>`;
   };
-  ui.toggle = (on, o = {}) => `<button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" ${ui.attrs({ 'data-act': o.act, 'data-set': o.set, 'aria-label': o.label, ...(o.data || {}) })}></button>`;
+  /* the one selection mark for choice rows and tiles (C43): a ring when not chosen, the accent with a dark tick when chosen.
+     Decorative: the row or tile carries role and aria-checked / aria-pressed. */
+  ui.choice = (on) => `<span class="ck${on ? ' on' : ''}" aria-hidden="true">${A.icon('check', 'sm')}</span>`;
+  ui.toggle = (on, o = {}) =>`<button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" ${ui.attrs({ 'data-act': o.act, 'data-set': o.set, 'aria-label': o.label, ...(o.data || {}) })}></button>`;
   ui.banner = (kind, html, ic) => `<div class="banner banner-${kind}" role="${kind === 'error' ? 'alert' : 'status'}">${A.icon(ic || ({ info: 'info', warn: 'warn', error: 'warn', ok: 'check', glass: 'info' }[kind]))}<div>${html}</div></div>`;
   ui.seg = (items, active, key) => `<div class="seg" role="tablist">${items.map(([v, l]) => `<button role="tab" aria-selected="${v === active}" class="${v === active ? 'on' : ''}" data-set="${key}:${v}">${l}</button>`).join('')}</div>`;
   /* the app's visible height in points (820 in the desktop frame; shorter on a real phone with browser bars).

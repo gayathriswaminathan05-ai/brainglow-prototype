@@ -1,0 +1,122 @@
+/* Brainglow Plus extras (C45): PL-01 to PL-05 in js/screens-plus.js. Designed for the Future look (dark only). */
+
+/* hero numerals and the example-numbers line */
+.pl-big { font-weight: 700; font-size: 44px; line-height: 46px; letter-spacing: -.03em; }
+.pl-big small { font-size: 20px; font-weight: 600; letter-spacing: 0; margin: 0 8px 0 3px; opacity: .65; }
+.app[data-skin="future"] .pl-big { font-weight: 500; letter-spacing: -.045em; }
+.pl-example { padding: 0 4px; }
+
+/* PL-01 the 30-day line: draws itself left to right, then the area, the first-week line and today's point */
+.pl-line { display: block; overflow: visible; }
+.pl-line .pl-grid { stroke: var(--line); stroke-width: 1; }
+.pl-line .pl-ax { font: 500 10px var(--mono); fill: var(--text-3); letter-spacing: .02em; }
+.pl-line .pl-gap { stroke: rgba(141, 187, 255, .35); stroke-width: 1.2; stroke-dasharray: 2 4; }
+.pl-line .pl-draw { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: pl-draw 1.4s var(--ease-out, ease-out) both; }
+.pl-line .pl-stroke { stroke: #FFC2D6; stroke-width: 2.4; }
+.pl-line .pl-glow { stroke: #FF7FA2; stroke-width: 6; opacity: .55; }
+.pl-line .pl-area { animation: pl-in .6s .9s ease-out both; }
+.pl-line .pl-base { stroke: #A6ECFF; stroke-width: 1.6; stroke-dasharray: 5 6; animation: pl-in .5s .3s ease-out both; }
+.pl-line .pl-dot { fill: #FFF0F5; animation: pl-pop .5s 1.3s cubic-bezier(.34, 1.56, .64, 1) both; transform-box: fill-box; transform-origin: center; }
+.pl-line .pl-dot-halo { fill: #FF7FA2; opacity: .35; animation: pl-pop .6s 1.3s ease-out both; transform-box: fill-box; transform-origin: center; }
+.pl-key { flex: none; width: 22px; height: 0; display: inline-block; }
+.pl-key-line { border-top: 2.4px solid #FFC2D6; box-shadow: 0 0 8px rgba(255, 127, 162, .7); }
+.pl-key-base { border-top: 1.6px dashed #A6ECFF; }
+.pl-key-gap { width: 0; height: 14px; border-left: 1.2px dashed rgba(141, 187, 255, .6); margin: 0 10px 0 11px; }
+@keyframes pl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pl-in { from { opacity: 0; } }
+@keyframes pl-pop { from { transform: scale(0); opacity: 0; } }
+
+/* PL-02 month bars rise one after another */
+.pl-months { height: 232px; gap: 22px; padding: 0 8px; }
+.pl-months .b i { border-radius: 14px 14px 6px 6px; }
+.pl-months .pl-bar-v { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.pl-grow { transform-origin: 50% 100%; animation: pl-grow .7s cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes pl-grow { from { transform: scaleY(0); } }
+
+/* PL-03 the report page: a dark A4 page with two sheets fanned behind it */
+.pl-pages { position: relative; width: 236px; height: 334px; margin: 8px auto 0; animation: pl-rise .5s cubic-bezier(.34, 1.3, .64, 1) both; }
+.pl-sheet, .pl-page { position: absolute; inset: 0; border-radius: 18px; }
+.pl-sheet { background: linear-gradient(170deg, #161B36, #0A0C1A); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 20px 40px -24px rgba(0, 0, 0, .9); transform-origin: 50% 100%; }
+.pl-sheet-1 { animation: pl-fan1 .6s .15s cubic-bezier(.34, 1.3, .64, 1) both; }
+.pl-sheet-2 { animation: pl-fan2 .6s .15s cubic-bezier(.34, 1.3, .64, 1) both; }
+.pl-page { padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; color: #EEF0F8; font-family: var(--body);
+  background: radial-gradient(120% 60% at 50% -10%, #1C2350 0%, #0B0E20 55%, #070811 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 28px 50px -24px rgba(0, 0, 0, .95), 0 0 50px -20px rgba(124, 247, 255, .35); }
+.pl-pg-head { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 6px; }
+.pl-pg-head svg { width: 30px; height: 26px; flex: none; }
+.pl-pg-head b { font-weight: 600; letter-spacing: -.01em; }
+.pl-pg-head span { margin-left: auto; font: 500 9px var(--mono); letter-spacing: .08em; color: #9CA2BC; text-transform: uppercase; }
+.pl-pg-k { font: 500 8.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #6E7494; }
+.pl-pg-big { font-size: 30px; line-height: 34px; font-weight: 600; letter-spacing: -.04em; }
+.pl-pg-sub { font-size: 10.5px; color: #9CA2BC; }
+.pl-pg-bars { display: flex; align-items: flex-end; gap: 12px; height: 62px; margin: 6px 0 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.pl-pg-bars span { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 30px; }
+.pl-pg-bars i { width: 100%; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #FFF0F5, #FF9DB6 40%, #FF5F80); box-shadow: 0 0 14px -4px rgba(255, 95, 128, .8); }
+.pl-pg-bars em { font: normal 500 8px var(--mono); color: #8D93B0; }
+.pl-pg-kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 10px; }
+.pl-pg-kv span { color: #9CA2BC; } .pl-pg-kv b { font-weight: 600; text-align: right; }
+.pl-pg-foot { margin-top: auto; font: 500 8px var(--mono); letter-spacing: .08em; color: #6E7494; text-align: center; }
+@keyframes pl-rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes pl-fan1 { to { transform: rotate(4deg) translateX(8px); } }
+@keyframes pl-fan2 { to { transform: rotate(-4deg) translateX(-8px); } }
+.pl-sheet-1 { transform: rotate(4deg) translateX(8px); } .pl-sheet-2 { transform: rotate(-4deg) translateX(-8px); }
+
+/* PL-04 and PL-05 tiles: the art on top, the name under it (never words on the art) */
+.pl-stage { position: relative; height: 420px; border-radius: var(--r-xl); overflow: hidden; background: #05060B; box-shadow: inset 0 0 0 1px var(--line); }
+.pl-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-stage-hg { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.pl-stage-hg .hg { --w: 116px; }
+.pl-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+.pl-tiles.two { grid-template-columns: repeat(2, 1fr); }
+.pl-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.pl-tile b { font-size: 14px; font-weight: 600; line-height: 18px; }
+.pl-tile small { font-size: 12px; line-height: 14px; color: var(--text-2); margin-top: -4px; }
+.pl-tile-art { position: relative; width: 100%; aspect-ratio: 1 / 1.3; border-radius: 16px; overflow: hidden; background: #05060B; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow var(--t-fade, .2s), transform .12s; }
+.pl-tile-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-tile-art.on { box-shadow: 0 0 0 2px var(--primary), 0 0 24px -6px rgba(124, 247, 255, .6); }
+.pl-tile:active .pl-tile-art { transform: scale(.97); }
+.pl-wtile-art { aspect-ratio: 1 / .82; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 0%, #161D40, #05060B); }
+.pl-wtile-in { transform: scale(.78); }
+.pl-wprev .hs, .pl-stage { animation: pl-in .2s ease-out both; }
+
+/* PL-05 widget styles */
+.pl-wg { background: #04050A; }
+.pl-wg-halo { background: radial-gradient(90% 90% at 50% 40%, #12163A, #04050A 70%); }
+.pl-wg-halo.wg-s { position: relative; gap: 0; }
+.pl-wg-halo .pl-wg-u { font-size: 10px; opacity: .75; margin-top: -2px; }
+.pl-ring { animation: pl-ring .9s var(--ease-out, ease-out) both; }
+@keyframes pl-ring { from { stroke-dasharray: 0 999; } }
+.pl-wg-bulbs.wg-s { gap: 8px; }
+.pl-bdot { fill: rgba(255, 255, 255, .13); }
+.pl-bdot.on { fill: #FFC46B; filter: drop-shadow(0 0 3px rgba(255, 180, 80, .9)); animation: pl-lit .4s calc(var(--i) * 25ms) ease-out both; }
+.pl-bdot.mono { fill: rgba(255, 255, 255, .3); } .pl-bdot.mono.on { fill: #fff; filter: none; }
+@keyframes pl-lit { from { fill: rgba(255, 255, 255, .13); } }
+.pl-wg-min.wg-s { align-items: flex-start; justify-content: flex-end; padding: 14px 16px 16px; gap: 2px; }
+.pl-wg-min .pl-wg-num { font: 600 56px/54px var(--sys); letter-spacing: -.04em; }
+.pl-wg-min .pl-wg-num.big { font-size: 64px; line-height: 64px; }
+.pl-wg-min small { font-size: 12px; opacity: .75; }
+.pl-wg-min .bulbs-line { width: 100%; margin-top: 8px; }
+.pl-lc { width: 62px; height: 62px; display: grid; place-items: center; flex: none; }
+.pl-lc-min { border-radius: 50%; background: rgba(255, 255, 255, .12); display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; font-family: var(--sys); }
+.pl-lc-min b { font-size: 22px; line-height: 22px; font-weight: 700; } .pl-lc-min small { font-size: 9px; opacity: .8; }
+.pl-lr-min b { font-size: 30px; line-height: 30px; }
+
+/* the timer scenes (PL-04, and AC-09 while Plus is on): slow loops, stilled for reduced motion and static renders */
+.ts-sway { animation: ts-sway var(--d, 14s) ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes ts-sway { 0%, 100% { transform: translateX(-16px) skewX(-5deg); } 50% { transform: translateX(16px) skewX(5deg); } }
+.ts-rain { animation: ts-fall var(--d, 1.6s) linear infinite; }
+@keyframes ts-fall { from { transform: translateY(0); } to { transform: translateY(820px); } }
+.ts-ripple { transform-box: fill-box; transform-origin: center; animation: ts-ripple 2.8s ease-out infinite; }
+@keyframes ts-ripple { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+.ts-wave { animation: ts-wave var(--d, 10s) linear infinite; }
+@keyframes ts-wave { from { transform: translateX(0); } to { transform: translateX(-120px); } }
+.ts-glint { animation: ts-breathe 5s ease-in-out infinite; }
+.ts-spin { transform-origin: 183px 330px; animation: ts-spin 90s linear infinite; }
+@keyframes ts-spin { to { transform: rotate(360deg); } }
+.ts-breathe { transform-box: fill-box; transform-origin: center; animation: ts-breathe 8s ease-in-out infinite; }
+@keyframes ts-breathe { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+.ts-twinkle { animation: ts-twinkle 4s ease-in-out infinite; }
+@keyframes ts-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+
+.app.reduce-motion [class*="ts-"], .app.static [class*="ts-"], .app.reduce-motion [class^="pl-"], .app.static [class^="pl-"],
+.app.reduce-motion .pl-bdot, .app.static .pl-bdot, .app.reduce-motion .pl-ring, .app.static .pl-ring { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { [class*="ts-"], [class^="pl-"], .pl-bdot, .pl-ring { animation: none !important; } }

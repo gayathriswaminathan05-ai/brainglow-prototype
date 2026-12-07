@@ -68,15 +68,15 @@
   const notifCard = (title, body, when) => `<div class="nfc"><span class="nfi">${A.mind({ minutes: 50, size: 30, still: true })}</span><div class="grow"><div class="row between"><b>Brainglow</b><span>${when}</span></div><div class="nft">${title}</div><div class="nfb">${body}</div></div></div>`;
   S({ id: 'ON-14', name: 'Allow notifications', group: 'Onboarding', wf: 'new',
     spec: { purpose: 'Ask for notification permission only after explaining the three useful alerts, and promise what Brainglow will never send. Optional; the app works fully without it.',
-      layout: 'Daylight. "Not now" text button top right. A 250 pt sky panel with three example notification banners stacked (activity done, glow fading, unlock ending). Title (26 pt), one line, a list of the three alert types each with a toggle (all on), a "Never" note, then "Allow notifications" pinned with the quiet-hours caption.',
-      components: ['Sky panel (time of day)', 'Notification preview', 'List row with toggle', 'Banner (info)', 'Primary button', 'Text button', 'System alert (iOS)'],
-      states: ['Default: all three on', 'One or more off: the button still asks the system; only chosen types are sent', 'Allowed: toast "Notifications on" and continue to the widget step', 'Denied or Not now: continue; Settings › Notifications explains how to turn them on later'],
-      interactions: ['Allow notifications shows the iOS permission alert (the only time it can be shown). Allow or Don’t Allow both continue to ON-15 with a 300 ms push.', 'Toggles flip in 220 ms. Not now skips without asking the system, so the request can still be made later in context.'],
+      layout: 'Daylight. No skip button (App Review 5.1.1(iv): a pre-prompt must always lead to Apple’s alert, where people can say no; C42). A 250 pt sky panel with three example notification banners stacked (activity done, glow fading, unlock ending). Title (26 pt), one line, a list of the three alert types each with a toggle (all on), a "Never" note, then "Continue" pinned with the quiet-hours caption.',
+      components: ['Sky panel (time of day)', 'Notification preview', 'List row with toggle', 'Banner (info)', 'Primary button', 'System alert (iOS)'],
+      states: ['Default: all three on', 'One or more off: the button still asks the system; only chosen types are sent', 'Allowed: toast "Notifications on" and continue to the widget step', 'Denied (Don’t Allow on Apple’s alert): continue; Settings › Notifications explains how to turn them on later'],
+      interactions: ['Continue shows the iOS permission alert (the only time it can be shown). Allow or Don’t Allow both continue to ON-15 with a 300 ms push.', 'Toggles flip in 220 ms.'],
       a11y: 'Example banners are decorative and hidden from screen readers; the list rows carry the meaning. Toggles are switches with labels.',
       responsive: 'On small phones the preview shows two banners; at large text the toggles drop under their labels.' },
     render: (s) => {
       const n = s.notif;
-      return `${ui.topbar({ left: '<span style="width:44px"></span>', right: '<button class="txtbtn" data-act="notifSkip">Not now</button>' })}
+      return `${ui.topbar({ left: '<span style="width:44px"></span>' })}
       <div class="scroll" style="padding-top:104px;padding-bottom:150px"><div class="stack g4">
         <div class="on-scene nf-hero"><div class="scene">${A.scene('deep')}</div><div class="nf-stack" aria-hidden="true">
           ${notifCard('Reading done', '10 min of glow added. 35 min in your brain.', 'now')}
@@ -90,7 +90,7 @@
         </div>
         <div class="banner banner-info" role="note">${ic('shield')}<div><b>Never:</b> guilt reminders, streak alarms or ads.</div></div>
       </div></div>
-      <div class="cta">${ui.btn('Allow notifications', { act: 'notifAsk', icon: 'bell' })}<div class="hint">Quiet after your bedtime (${BG.t12(s.wd.start)}). Change any time in Settings.</div></div>`;
+      <div class="cta">${ui.btn('Continue', { act: 'notifAsk' })}<div class="hint">Quiet after your bedtime (${BG.t12(s.wd.start)}). Change any time in Settings.</div></div>`;
     } });
   BG.actions.notifAsk = () => BG.sysAlert({ title: '“Brainglow” Would Like to Send You Notifications', text: 'Notifications may include alerts, sounds and icon badges. These can be configured in Settings.', buttons: [['Don’t Allow', 'notifDeny'], ['Allow', 'notifAllow']], android: { icon: 'bell', title: 'Allow Brainglow to send you notifications?', buttons: [['Allow', 'notifAllow'], ['Don’t allow', 'notifDeny']] } });
   BG.actions.notifAllow = () => { BG.closeSheet(true); BG.state.notif.status = 'allowed'; BG.toast('Notifications on'); BG.go('ON-15', 'push'); };
@@ -130,8 +130,9 @@
       </div></div>
       <div class="cta">${fromSettings ? ui.btn('Done', { back: true }) : ui.btn('Continue', { act: 'widgetDone' })}</div>`;
     } });
-  /* end of onboarding: one optional Plus offer (ON-16), skipped under 13, then Home */
-  BG.actions.widgetDone = () => (BG.state.ageRange === 'u13' ? BG.go('HM-01', 'fade') : BG.go('ON-16', 'push'));
+  /* end of onboarding: one optional Plus offer (ON-16), skipped under 13, for people who already have Plus or a trial,
+     and when this iPhone can't make purchases (AppStore.canMakePayments false; C42) */
+  BG.actions.widgetDone = () => { const s = BG.state; return s.ageRange === 'u13' || s.plan !== 'free' || s.canPay === false ? BG.go('HM-01', 'fade') : BG.go('ON-16', 'push'); };
   BG.actions.widgetPin = () => BG.sysAlert({ title: 'Add widget', text: '', buttons: [['Add', 'widgetPinned']], android: { icon: 'phone', title: 'Add Brainglow widget to your Home screen?', text: 'Medium widget, 4 × 2. Shows your glow and a Start activity button.', buttons: [['Add', 'widgetPinned'], ['Cancel', 'closeAlert']] } });
   BG.actions.widgetPinned = () => { BG.closeSheet(true); BG.toast('Widget added to your Home screen'); };
   BG.actions.openWidgets = () => BG.go('ON-15', 'push', { from: 'settings' });

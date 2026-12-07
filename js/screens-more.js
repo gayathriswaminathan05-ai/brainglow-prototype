@@ -1,4 +1,4 @@
-/* Insights, Settings, Brainglow Plus, Account, Live Activity, Recovery, and Concept B (Empty mind) */
+/* Insights, Settings, Brainglow Plus, Live Activity, Recovery, and Concept B (Empty mind). No account screens: iOS 1.0 uses iCloud (P1) */
 (function () {
   const A = ART, ui = BG.ui, S = BG.screen;
   const ic = (n, cls) => A.icon(n, cls);
@@ -80,6 +80,77 @@
       </div>`;
   }
 
+  /* More app-use detail, after Opal's daily insights (C46): pickups, hour by hour, first pickup,
+     last use at night, most used apps. All of it comes from Screen Time, so it is drawn only inside
+     Apple's on-phone report view: Brainglow never reads these numbers, never syncs or shares them,
+     and they are never part of Plus. No score, no peer comparison, no red or green. */
+  const USUAL_PICKUPS = 41;
+  const APPUSE = {
+    Mon: { pk: 39, first: '7:02 am', last: ['11:42 pm', 'YouTube'], apps: [['YouTube', 24], ['Instagram', 16], ['Reddit', 8]] },
+    Tue: { pk: 35, first: '7:20 am', last: ['10:48 pm', 'Reddit'], apps: [['Instagram', 19], ['Reddit', 14], ['YouTube', 8]] },
+    Wed: { pk: 44, first: '6:55 am', last: ['11:58 pm', 'Instagram'], apps: [['Instagram', 30], ['YouTube', 17], ['Reddit', 8]] },
+    Fri: { pk: 37, first: '7:30 am', last: ['11:15 pm', 'YouTube'], apps: [['YouTube', 22], ['Instagram', 18], ['Reddit', 6]] },
+    Sat: { pk: 31, first: '8:40 am', last: ['10:20 pm', 'Instagram'], apps: [['Instagram', 24], ['YouTube', 10], ['Reddit', 4]] },
+    Sun: { pk: 22, first: '7:15 am', last: ['4:32 pm', 'Instagram'], apps: [['Instagram', 19], ['YouTube', 12], ['Reddit', 6]] },
+  };
+  const hourOf = (t) => { const m = /^(\d+):(\d+)\s*(am|pm)$/.exec(t); let h = Number(m[1]) % 12; if (m[3] === 'pm') h += 12; return h; };
+  const hourName = (h) => (h === 0 || h === 24 ? 'midnight' : h === 12 ? 'noon' : h < 12 ? `${h} am` : `${h - 12} pm`);
+  /* restricted minutes per hour, 6 am to midnight (18 hours); hours after now are null */
+  function perHour(x) {
+    const a = APPUSE[x.d], f = hourOf(a.first), l = hourOf(a.last[0]);
+    const shape = [1, 3, 2, 1, 1, 2, 4, 2, 1, 1, 2, 3, 4, 5, 6, 6, 5, 3];
+    const r = (k) => 0.6 + ((x.d.charCodeAt(0) * 7 + x.d.charCodeAt(2) * 3 + k * 13) % 9) / 10;
+    const w = shape.map((v, i) => { const h = i + 6; return h < f || h > l ? 0 : v * r(i) + (h === l ? 2 : 0); });
+    const tot = w.reduce((p, v) => p + v, 0) || 1;
+    const out = w.map(v => Math.floor(v / tot * x.use));
+    let left = x.use - out.reduce((p, v) => p + v, 0);
+    w.map((v, i) => [v / tot * x.use - out[i], i]).sort((p, q) => q[0] - p[0]).forEach(([, i]) => { if (left > 0 && w[i] > 0) { out[i]++; left--; } });
+    return out.map((v, i) => (x.today && i + 6 > l ? null : v));
+  }
+  function hourChart(x) {
+    const m = perHour(x), W = 336, slot = W / 18, bw = 11, max = Math.max(10, ...m.filter(v => v !== null));
+    let peak = 0; m.forEach((v, i) => { if (v !== null && v > m[peak]) peak = i; });
+    const bars = m.map((v, i) => {
+      if (v === null) return `<circle cx="${(i * slot + slot / 2).toFixed(1)}" cy="78" r="1.6" opacity=".35"/>`;
+      const h = Math.max(2, Math.round(v / max * 66));
+      return `<rect x="${(i * slot + (slot - bw) / 2).toFixed(1)}" y="${80 - h}" width="${bw}" height="${h}" rx="3.5" opacity="${v ? (i === peak ? .9 : .5) : .25}"/>`;
+    }).join('');
+    const lbl = (txt, xx, anchor) => `<text x="${xx}" y="96" text-anchor="${anchor}" font-size="11" font-family="var(--mono)" opacity=".7">${txt}</text>`;
+    return `<svg viewBox="0 0 ${W} 100" width="100%" role="img" aria-label="Restricted apps by hour, 6 am to midnight. Busiest hour: ${hourName(peak + 6)}, ${m[peak]} minutes." style="display:block;color:var(--text-2);fill:currentColor">${bars}${lbl('6 am', 0, 'start')}${lbl('noon', 6 * slot + slot / 2, 'middle')}${lbl('6 pm', 12 * slot + slot / 2, 'middle')}${lbl('12 am', W, 'end')}</svg>`;
+  }
+  const t12 = (t) => { const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+  const stat = (k, v, sub) => `<div class="stack" style="flex:1;min-width:0;gap:2px"><span class="t-cap">${k}</span><b class="t-num" style="font-weight:600;font-size:17px;line-height:22px">${v}</b><span class="t-cap" style="color:var(--text-3)">${sub}</span></div>`;
+  const appRow = (name, min, week) => ui.row({ lead: A.app(name, { sm: true }), leadBg: 'transparent', title: name, val: week ? `${min} m a day` : hm(min) });
+  function appDetail(s, x, days) {
+    if (!s.usageAvailable) return '';
+    if (x) {
+      if (x.none || !APPUSE[x.d]) return '';
+      const a = APPUSE[x.d];
+      return `<div class="card stack g3">
+          <div class="row between"><b style="font-weight:600">Hour by hour</b><span class="t-cap">${x.today ? 'So far today' : 'Restricted apps'}</span></div>
+          ${hourChart(x)}
+          <div class="row g3" style="align-items:flex-start;padding-top:14px;border-top:1px solid var(--line)">
+            ${stat('Pickups', a.pk, `Usual ${USUAL_PICKUPS}`)}${stat('First pickup', a.first, '&nbsp;')}${stat(x.today ? 'Latest use' : 'Last use', a.last[0], a.last[1])}
+          </div>
+        </div>
+        <div class="list">${a.apps.map(([n, v]) => appRow(n, v)).join('')}</div>`;
+    }
+    const rec = days.filter(d => !d.none && APPUSE[d.d]);
+    const pk = Math.round(rec.reduce((p, d) => p + APPUSE[d.d].pk, 0) / rec.length);
+    const tot = {}; rec.forEach(d => APPUSE[d.d].apps.forEach(([n, v]) => { tot[n] = (tot[n] || 0) + v; }));
+    const top = Object.keys(tot).map(n => [n, Math.round(tot[n] / rec.length)]).sort((p, q) => q[1] - p[1]).slice(0, 3);
+    const nights = rec.filter(d => !d.today), late = nights.filter(d => hourOf(APPUSE[d.d].last[0]) >= 23);
+    const names = late.map(d => d.d); const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] || '');
+    const wd = s.wd && s.wd.on;
+    return `<div class="list">
+        ${ui.row({ lead: ic('phone'), title: 'Pickups', sub: `Your usual: ${USUAL_PICKUPS} a day`, val: `${pk} a day` })}
+        ${ui.row({ lead: ic('moon'), title: 'Apps after 11 pm', sub: late.length ? list : 'Not this week', val: `${late.length} of ${nights.length} nights` })}
+      </div>
+      <div class="section-label">Most used</div>
+      <div class="list">${top.map(([n, v]) => appRow(n, v, true)).join('')}</div>
+      <div class="list">${ui.row({ lead: lead('moon'), leadBg: LEADBG, title: 'Wind-down', sub: wd ? `Pauses these apps from ${t12(s.wd.start)}` : 'Pause these apps at night', go: 'WD-01' })}</div>`;
+  }
+
   function weekView(s, days) {
     const rec = days.filter(x => !x.none);
     const sum = (k) => rec.reduce((a, x) => a + x[k], 0);
@@ -103,13 +174,13 @@
           <div class="blur stack g3" aria-hidden="true"><div class="row between"><b>Monthly trends</b><span class="t-cap">Sep – Nov</span></div>${trend(true)}<div class="t-cap">Offline time, month by month</div></div>
           <div class="lock-cta" style="background:color-mix(in srgb,var(--surface) 52%,transparent)"><div class="stack g2 center" style="align-items:center;padding:0 20px">
             <span class="tag" style="${PLUS_TAG};gap:4px">${ic('lock', 'sm')}Plus</span>
-            <b style="font-weight:600">Monthly trends and your full baseline comparison</b>
+            <b style="font-weight:600">Monthly trends and your offline baseline</b>
             ${ui.btn(BG.plus.hasTrial() ? `Try Plus free for ${BG.plus.days()}` : 'See Brainglow Plus', { kind: 'secondary', sm: true, go: 'ST-15', mode: 'modal' })}
           </div></div>
         </div>`
       : `<div class="section-label">Plus insights</div>
-        <div class="card stack g3"><div class="row between"><b style="font-weight:600">Monthly trends</b><span class="tag" style="${PLUS_TAG}">Plus</span></div>${trend(false)}<div class="t-cap">Offline time keeps growing: 9 h 10 m in September, 12 h 30 m in October, 15 h 20 m so far in November.</div></div>
-        <div class="list">${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Offline baseline', sub: 'Your offline time day by day, against your first week', ...wf('IN-01') })}${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Insight reports', sub: 'A monthly PDF of your offline progress', ...wf('ST-15') })}</div>`;
+        <button class="card stack g3" style="text-align:left;width:100%" data-go="PL-02" aria-label="Monthly trends: 9 h 10 m in September, 12 h 30 m in October, 15 h 20 m so far in November. Open"><span class="row between" style="width:100%"><b style="font-weight:600">Monthly trends</b><span class="row g1 t-cap">Plus${ic('chev', 'sm')}</span></span>${trend(false)}<span class="t-cap">Offline time keeps growing: 9 h 10 m in September, 12 h 30 m in October, 15 h 20 m so far in November.</span></button>
+        <div class="list">${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Offline baseline', sub: 'Your offline time day by day, against your first week', go: 'PL-01' })}${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Insight reports', sub: 'A monthly PDF of your offline progress', go: 'PL-03' })}</div>`;
     return `
       <div class="row between" style="margin:-4px -8px"><button class="iconbtn" data-act="designedInSpec" aria-label="Previous week">${ic('back')}</button><b class="t-body" style="font-weight:600">23–29 Nov</b><button class="iconbtn" disabled aria-label="Next week" style="opacity:.3">${ic('chev')}</button></div>
       <div class="card stack g3" style="background:linear-gradient(160deg,var(--primary-soft),var(--surface) 72%);padding:20px">
@@ -131,6 +202,7 @@
       </div>
       <div class="section-label">Observed app use</div>
       ${usageCard(s, null, true, avg, measuredDays.length)}
+      ${appDetail(s, null, days)}
       ${plus}`;
   }
 
@@ -154,6 +226,7 @@
       </div>
       <div class="section-label">Observed app use</div>
       ${usageCard(s, x, false)}
+      ${appDetail(s, x)}
       <div class="section-label">Timeline</div>
       ${quiet ? `<div class="card stack g3 center" style="align-items:center;padding:24px 20px">${A.cat('calm', 48)}<b style="font-weight:600">A quiet day so far</b><span class="t-cap">Nothing logged yet today.</span>${ui.btn('Find an activity', { kind: 'secondary', sm: true, go: 'AC-01', mode: 'tab' })}</div>` : `<div class="list">${x.tl.map(tlRow).join('')}</div>`}
       ${foot}`;
@@ -182,16 +255,16 @@
       ${ui.btn('Got it', { kind: 'secondary', closeSheet: true })}</div>`);
 
   const insightsSpecBase = {
-    components: ['Top bar', 'Segmented control (Day/Week)', 'Icon button (week or day picker)', 'Hero card', 'Bar chart with a not-recorded bar', 'List row', 'Tag', 'Status chip', 'Locked Plus row (blurred preview)', 'Secondary button (sm)', 'Bottom sheet (Why we ask)', 'Mini bar', 'Tab bar'],
+    components: ['Top bar', 'Segmented control (Day/Week)', 'Icon button (week or day picker)', 'Hero card', 'Bar chart with a not-recorded bar', 'List row', 'Tag', 'Status chip', 'Hour-by-hour chart (18 bars, 6 am to midnight)', 'Stat trio (Pickups, First pickup, Last use)', 'App rows (most used)', 'Locked Plus row (blurred preview)', 'Secondary button (sm)', 'Bottom sheet (Why we ask)', 'Mini bar', 'Tab bar'],
     responsive: 'Chart stays full width; at accessibility text sizes it shrinks to 80 pt and the totals come first. Values drop under titles at large sizes, numbers stay tabular. On 375 pt phones day labels shorten to one letter.',
   };
   S({ id: 'IN-01', name: 'Insights', group: 'Insights', wf: 'IN-01', tab: 3,
     spec: Object.assign({}, insightsSpecBase, {
       purpose: 'Show the week truthfully: offline time, glow earned, unlock windows and observed app use, each on its own and never merged into a score, with change from the usual and how many days it is based on (FR-18, J5).',
-      layout: 'Daylight. Top bar (title only), then at 20 pt gutters, 16 pt apart: Day/Week segmented (46 pt), week picker (44 pt), hero card (20 pt padding, 44 pt numerals, comparison under a hairline), chart card (140 pt chart, 7 bars with 10 pt gaps, legend), Glow list (60 pt rows), Observed app use card, Plus row (176 pt), then 104 pt clearance for the floating tab bar.',
-      states: ['Week (default): 3 h 40 m offline, 18% less screen time than usual, based on 6 of 7 days', 'Day (IN-02 content): totals for one day, app use, timeline, "Days run midnight to midnight, India time"', 'Day not recorded: hatched bar labelled "–", never drawn as 0', 'Quiet day: one illustration, one line, Find an activity', 'Usage not available: see IN-04', 'Free plan: one blurred Plus row', 'Plus or trial: monthly trends, baseline comparison and export rows open'],
-      interactions: ['Bars grow from the baseline on open (600 ms, ease-out, 40 ms stagger); reduced motion shows them at full height straight away.', 'Tapping a bar opens that day in Day view; ‹ › step a day at a time and future days are never offered. The segmented thumb slides in 200 ms.', 'Up and down use the same neutral chip and words ("less", "more"); no red, no green, no score.', 'The Plus row is the only offer on this screen. It opens Brainglow Plus as a modal (380 ms) and never pops up by itself.'],
-      a11y: 'Chart is a group labelled "Offline minutes per day"; each bar is a button read as "Mon 23 Nov: 35 minutes offline" or "Thu 26 Nov: no record". The hatched pattern is backed by the "–" label, never colour alone. Blurred preview is hidden from screen readers; the lock row reads "Plus. Monthly trends and your full baseline comparison. Try Plus free for 7 days".',
+      layout: 'Daylight. Top bar (title only), then at 20 pt gutters, 16 pt apart: Day/Week segmented (46 pt), week picker (44 pt), hero card (20 pt padding, 44 pt numerals, comparison under a hairline), chart card (140 pt chart, 7 bars with 10 pt gaps, legend), Glow list (60 pt rows), Observed app use card, then app-use detail (Day: hour chart card 100 pt with a stat trio under a hairline, 3 app rows; Week: Pickups and Apps after 11 pm rows, Most used rows, Wind-down row), Plus row (176 pt), then 104 pt clearance for the floating tab bar.',
+      states: ['Week (default): 3 h 40 m offline, 18% less screen time than usual, based on 6 of 7 days', 'Day (IN-02 content): totals for one day, app use, timeline, "Days run midnight to midnight, India time"', 'Day not recorded: hatched bar labelled "–", never drawn as 0', 'Quiet day: one illustration, one line, Find an activity', 'Usage not available: see IN-04', 'App-use detail, after Opal (free, C46). Day: an hour-by-hour chart with the busiest hour brightest, then Pickups (39, usual 41), First pickup (7:02 am) and Last use (11:42 pm, YouTube; "Latest use" today), then the 3 most used restricted apps. Week: Pickups a day against your usual, Apps after 11 pm (3 of 5 nights, Mon, Wed and Fri), Most used (a day on average), then a Wind-down row', 'App-use detail hides with app use: when access is off, on a day with no record, or for apps not restricted', 'Free plan: one blurred Plus row', 'Plus or trial: the Monthly trends card opens PL-02; the Offline baseline row opens PL-01 and the Insight reports row PL-03'],
+      interactions: ['Bars grow from the baseline on open (600 ms, ease-out, 40 ms stagger); reduced motion shows them at full height straight away.', 'Tapping a bar opens that day in Day view; ‹ › step a day at a time and future days are never offered. The segmented thumb slides in 200 ms.', 'Up and down use the same neutral chip and words ("less", "more"); no red, no green, no score.', 'The Plus row is the only offer on this screen. It opens Brainglow Plus as a modal (380 ms) and never pops up by itself.', 'App-use detail (pickups, hours, first and last use, most used) is drawn inside Apple\'s on-phone report view, so Brainglow never reads, syncs or shares it, and it is never part of Plus. The Wind-down row sits outside that view and its words never depend on the numbers.'],
+      a11y: 'Chart is a group labelled "Offline minutes per day"; each bar is a button read as "Mon 23 Nov: 35 minutes offline" or "Thu 26 Nov: no record". The hatched pattern is backed by the "–" label, never colour alone. The hour chart is one image read as "Restricted apps by hour, 6 am to midnight. Busiest hour: 9 pm, 7 minutes." Stats read as label then value. Blurred preview is hidden from screen readers; the lock row reads "Plus. Monthly trends and your offline baseline. Try Plus free for 7 days".',
     }),
     render: insights, mount: insightsMount });
 
@@ -214,11 +287,11 @@
   const yearly = (s) => s.sel.plan !== 'month';
 
   S({ id: 'ST-01', name: 'Settings', group: 'Settings', wf: 'ST-01',
-    spec: { purpose: 'One place for blocking, goals, the brain and motion, notifications, Plus, privacy, account and help, with the blocking state always visible at the top (FR-06).',
-      layout: 'Daylight, pushed from the Home avatar. Top bar with back and "Settings". Optional banner, then grouped lists at 20 pt gutters, 16 pt between groups: Blocking (status row with chip + 3 rows), Activities and goals, Brain and notifications, Brainglow Plus, Privacy and data, Account, Help and about, footer. Rows 60 pt with 36 pt tinted icon tiles.',
-      components: ['Top bar', 'Banner (warn, info)', 'Section label', 'List row', 'Status chip', 'Tag', 'Bottom sheet (AU-01, ST-19)', 'Toast'],
-      states: ['Blocking on · 6 apps (default)', 'Paused: info banner with Resume now', 'Blocking stopped: warn banner with Turn back on', 'Override on', 'Guest: "Create an account" opens AU-01', 'Under 18: no account prompt; Buddies say "For 18+ for now"', 'Signed in: Account shows the provider, plus "Delete account and data"', `Plus free: "${BG.plus.days()} free" · trial: "Trial until ${BG.plus.end(false)}" and the ST-19 banner (shown for the whole trial in the prototype so it can be tried)`, 'Wind-down on: its times; off: "Off"'],
-      interactions: ['Rows press to the surface-2 tint (120 ms) and push their page (300 ms ease-out). Rows not designed in hi-fi show a toast.', 'The status row reads the live enforcement state each time Settings opens and goes to Pause or stop blocking.', 'Brainglow Plus opens the paywall as a modal when free, and Manage Plus (ST-17) during a trial or subscription.', 'Wind-down opens WD-01; Buddies opens the list (BD-04) or the intro (BD-01); Privacy and data opens PV-01; Help and support opens HP-01.'],
+    spec: { purpose: 'One place for blocking, goals, the brain and motion, notifications, Plus, privacy and help, with the blocking state always visible at the top (FR-06).',
+      layout: 'Daylight, pushed from the Home avatar. Top bar with back and "Settings". Optional banner, then grouped lists at 20 pt gutters, 16 pt between groups: Blocking (status row with chip + 3 rows), Activities and goals, Brain and notifications, Brainglow Plus, Privacy and data, Help and about, footer. No Account group and no Log out: Brainglow uses the iCloud account on the iPhone (P1). Rows 60 pt with 36 pt tinted icon tiles.',
+      components: ['Top bar', 'Banner (warn, info)', 'Section label', 'List row', 'Status chip', 'Tag', 'Bottom sheet (ST-19)', 'Toast'],
+      states: ['Blocking on · 6 apps (default)', 'Paused: info banner with Resume now', 'Blocking stopped: warn banner with Turn back on', 'Override on', 'Under 18: Buddies say "For 18+ for now"', 'iCloud backup off or not signed in to iCloud: the Privacy and data row says "iCloud backup off"', `Plus free: "${BG.plus.days()} free" · trial: "Trial until ${BG.plus.end(false)}" and the ST-19 banner (shown for the whole trial in the prototype so it can be tried)`, 'Wind-down on: its times; off: "Off"'],
+      interactions: ['Rows press to the surface-2 tint (120 ms) and push their page (300 ms ease-out). Rows not designed in hi-fi show a toast.', 'The status row reads the live enforcement state each time Settings opens and goes to Pause or stop blocking.', 'Brainglow Plus opens the paywall as a modal when free, and Manage Plus (ST-17) during a trial or subscription. With Plus, two more rows open Timer scenes (PL-04) and Widget styles (PL-05).', 'Wind-down opens WD-01; Buddies opens the list (BD-04) or the intro (BD-01); Privacy and data opens PV-01; Help and support opens HP-01.'],
       a11y: 'Status chip is words, never colour alone ("Blocking on · 6 apps"). Every row is a button whose label includes its current value. Section labels are headings.',
       responsive: 'Rows grow with text; values drop under titles at accessibility sizes. Grouped list scrolls under the top bar; footer stays at the end of the scroll.' },
     render: (s) => {
@@ -258,40 +331,21 @@
         <div class="section-label">Brainglow Plus</div>
         <div class="list">
           ${trial ? ui.row({ lead: lead('star'), leadBg: LEADBG, title: 'Manage Plus', sub: s.plan === 'trial' ? `Free trial · until ${BG.plus.end(false)}` : `${yearly(s) ? 'Yearly' : 'Monthly'} · renews ${BG.plus.renew(yearly(s))}`, val: `<span class="tag" style="${PLUS_TAG}">${s.plan === 'trial' ? 'Trial' : 'Plus'}</span>`, go: 'ST-17' })
-            : ui.row({ lead: lead('star'), leadBg: LEADBG, title: 'Brainglow Plus', sub: 'Advanced insights and brain styles', val: BG.plus.hasTrial() ? `${BG.plus.days()} free` : undefined, go: 'ST-15', mode: 'modal' })}
+            : ui.row({ lead: lead('star'), leadBg: LEADBG, title: 'Brainglow Plus', sub: 'Deeper insights and trends', val: BG.plus.hasTrial() ? `${BG.plus.days()} free` : undefined, go: 'ST-15', mode: 'modal' })}
+          ${trial ? ui.row({ lead: lead('moon'), leadBg: LEADBG, title: 'Timer scenes', sub: 'Behind your activity timer', go: 'PL-04' }) + ui.row({ lead: lead('sparkle'), leadBg: LEADBG, title: 'Widget styles', sub: 'Home Screen and Lock Screen', go: 'PL-05' }) : ''}
         </div>
         <div class="section-label">Privacy and data</div>
         <div class="list">
-          ${ui.row({ lead: lead('shield'), leadBg: LEADBG, title: 'Privacy and data', sub: `Usage stats ${s.ob.analytics && !kid ? 'on' : 'off'} · App lock ${s.priv && s.priv.appLock ? 'on' : 'off'}`, go: 'PV-01' })}
-        </div>
-        <div class="section-label">Account</div>
-        <div class="list">
-          ${s.account ? ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'Account', sub: `Signed in with ${s.account}`, ...wf('ST-11') }) + `<button class="lrow" data-go="PV-04" data-mode="modal"><span class="lead" style="background:var(--error-bg);color:var(--error)">${ic('trash')}</span><span class="tx"><b style="color:var(--error)">Delete account and data</b></span><span class="trail">${ic('chev', 'sm')}</span></button>`
-            : kid ? ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'No account needed', sub: 'Your glow stays on this iPhone and in your iCloud backup' })
-            : ui.row({ lead: lead('user'), leadBg: LEADBG, title: 'Create an account', sub: 'Keep your glow if you change phones', sheet: 'keepGlow' })}
+          ${ui.row({ lead: lead('shield'), leadBg: LEADBG, title: 'Privacy and data', sub: `iCloud backup ${s.priv && s.priv.icloud === false ? 'off' : 'on'} · App lock ${s.priv && s.priv.appLock ? 'on' : 'off'}`, go: 'PV-01' })}
         </div>
         <div class="section-label">Help and about</div>
         <div class="list">
           ${ui.row({ lead: lead('help'), leadBg: LEADBG, title: 'Help and support', sub: 'Questions, contact, report a problem', go: 'HP-01' })}
           ${ui.row({ lead: lead('doc'), leadBg: LEADBG, title: 'Terms and privacy', sheet: 'legalDoc', data: { 'data-p': 'privacy' } })}
         </div>
-        ${s.account ? `<div class="list"><button class="lrow" data-act="stLogoutAsk"><span class="lead" style="background:var(--error-bg);color:var(--error)">${ic('logout')}</span><span class="tx"><b style="color:var(--error)">Log out</b><small>Signed in with ${s.account}</small></span></button></div>` : ''}
         <div class="t-cap center" style="padding:8px 0 4px">Brainglow 1.0 · Days run midnight to midnight, India time.</div>
       </div></div>`;
     } });
-  /* ---------- Log out (C33): the last row of Settings when signed in ---------- */
-  BG.actions.stLogoutAsk = () => BG.dialog({ title: 'Log out of Brainglow?', text: 'Your glow, activities and settings stay saved to your account. Sign in again on any phone to pick up where you left off.',
-    actions: [{ label: 'Log out', kind: 'danger', act: 'stLogout' }, { label: 'Cancel', kind: 'primary', closeSheet: true }] });
-  BG.actions.stLogout = () => { const s = BG.state; BG.closeSheet(true); s.account = null; s.tourPending = false; BG.go('ON-02', 'fade'); BG.toast('Logged out'); };
-  S({ id: 'ST-01-signedin', name: 'Settings, signed in', group: 'Settings', wf: 'ST-01', variantOf: 'ST-01', demo: { account: 'Apple' },
-    spec: { purpose: 'When signed in, Settings ends with a clear way to log out. Logging out never deletes anything: the glow, activities and settings stay with the account.',
-      layout: 'Settings as usual. The Account section shows "Signed in with Apple" and Delete account and data. At the very end, above the version line, a single red row "Log out" with "Signed in with Apple" under it (C33).',
-      components: ['List row (danger)', 'Confirm dialog', 'Toast'],
-      states: ['Signed in: the Log out row shows', 'Guest: no Log out row; the Account section offers "Create an account" instead', 'Child account (under 13): no account, so no Log out row'],
-      interactions: ['Log out asks first: "Log out of Brainglow?" with Log out (red) and Cancel. Log out returns to Welcome with a toast "Logged out"; signing in again restores everything.'],
-      a11y: 'The row reads "Log out, signed in with Apple". The dialog is an alertdialog with focus on Cancel.',
-      responsive: 'The row grows with text size; it stays the last thing on the page.' },
-    render: (s) => BG.screens['ST-01'].render(s) });
 
 
   /* ---------- ST-07 Your brain and motion ---------- */
@@ -306,9 +360,9 @@
   BG.actions.stTheme = (el, d) => { const s = BG.state; s.appearance = d.v; s.theme = d.v === 'system' ? (sysDark() ? 'dark' : 'light') : d.v; BG.applyPrefs(); BG.refresh(); };
   S({ id: 'ST-07', name: 'Your brain and motion', group: 'Settings', wf: 'ST-07',
     spec: { purpose: 'Let each person set how the brain moves, taps and sounds, and how the app looks, so it suits them (C2, U20, NFR-03).',
-      layout: 'Daylight. Top bar with back. A 212 pt sky preview panel (follows the time of day) (24 pt radius) with the brain at 150 pt and its number underneath; then Motion and feedback (4 toggle rows), Appearance (segmented in a card), Lock screen (1 toggle row), Brain style (1 row) and a caption. 20 pt gutters, 16 pt between groups.',
+      layout: 'Daylight. Top bar with back. A 212 pt sky preview panel (follows the time of day) (24 pt radius) with the brain at 150 pt and its number underneath; a Brain styles row (opens BS-01), then Motion and feedback (4 toggle rows), Appearance (segmented in a card) and Lock screen (1 toggle row). Brain styles are earned only, never sold in Plus (S1, C42). 20 pt gutters, 16 pt between groups.',
       components: ['Top bar', 'Sky preview panel', 'Brainglow mind (sm)', 'Section label', 'List row with toggle', 'Segmented control (Light, Dark, System)', 'Tag', 'Toast'],
-      states: ['Default: animations on, follow phone on, haptics on, sounds off', 'Animations off: preview still, lit bulbs stop breathing, number unchanged', "Phone Reduce Motion on with Follow on: Animations shows off and disabled with the reason", 'Dark appearance: daylight surfaces switch to the dusk palette, scenes unchanged', 'System: follows the phone, caption says which it is right now', 'Hide names on: Live Activity shows "Your activity"', 'Free: Brain style row offers Plus; trial or Plus: more styles open'],
+      states: ['Default: animations on, follow phone on, haptics on, sounds off', 'Animations off: preview still, lit bulbs stop breathing, number unchanged', "Phone Reduce Motion on with Follow on: Animations shows off and disabled with the reason", 'Dark appearance: daylight surfaces switch to the dusk palette, scenes unchanged', 'System: follows the phone, caption says which it is right now', 'Hide names on: Live Activity shows "Your activity"'],
       interactions: ['Toggle knobs spring across (260 ms, cubic-bezier(.34,1.4,.64,1)) before the screen updates.', 'The preview reacts live: it floats on a 6 s loop and lit bulbs breathe on a 3.2 s loop while Animations is on; turning it off stops both at once.', 'Appearance applies instantly to the whole phone frame (200 ms colour fade). Haptics gives one light tap when switched on.'],
       a11y: 'Toggles are switches with full labels; a disabled toggle explains why in its subtitle. Appearance is a radio group. The preview is decorative; its number and bulb count are text.',
       responsive: 'At accessibility sizes on small phones the preview panel hides and the toggles stay; segmented labels drop their icons.' },
@@ -336,9 +390,6 @@
         </div>
         <div class="section-label">Lock screen</div>
         <div class="list plain">${ui.row({ title: 'Hide activity names on the lock screen', sub: `Live Activity shows “${s.hideNames ? 'Your activity' : t.name}”`, trail: ui.toggle(s.hideNames, { set: `hideNames:${!s.hideNames}`, label: 'Hide activity names on the lock screen' }) })}</div>
-        <div class="section-label">Brain style</div>
-        <div class="list">${ui.row(Object.assign({ lead: brainTile(s.balance, 36), leadBg: 'transparent', title: 'Classic glass', sub: trial ? 'More styles unlocked in your trial' : 'More styles with Brainglow Plus', val: trial ? undefined : `<span class="tag" style="${PLUS_TAG}">Plus</span>` }, trial ? wf('IN-05') : { go: 'ST-15', mode: 'modal' }))}</div>
-        <div class="t-cap" style="padding:0 4px">Styles change the look only, never what you earn, and never depend on streaks.</div>
       </div></div>`;
     } });
 
@@ -382,7 +433,7 @@
   /* ---------- ST-15 Brainglow Plus ---------- */
   const faceId = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg>';
   const planCard = (s, v, title, price, per, sub, save) => { const on = (s.sel.plan || 'year') === v; return `<button class="plan ${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-set="sel.plan:${v}"><span class="radio"></span><span class="grow stack"><b style="font-weight:600;font-size:16px">${title}</b><small class="t-cap">${sub}</small></span><span class="stack" style="align-items:flex-end"><b class="t-num" style="font-size:19px;font-weight:700">${price}</b><small class="t-cap">${per}</small></span>${save ? `<span class="tag save" style="background:var(--primary);color:var(--on-primary)">${save}</span>` : ''}</button>`; };
-  BG.actions.plusRestore = () => { BG.toast('Checking with the App Store…'); setTimeout(() => BG.toast('No Plus purchase found for this account'), 1400); };
+  BG.actions.plusRestore = () => { BG.toast('Checking with the App Store…'); setTimeout(() => BG.toast('No Plus purchase found for this Apple Account'), 1400); };
   BG.actions.plusManage = () => BG.toast('Opens App Store subscriptions');
   BG.actions.plusConfirm = (el) => {
     el.disabled = true; el.innerHTML = `${faceId}<span>Confirming…</span>`;
@@ -408,10 +459,10 @@
   });
   S({ id: 'ST-15', name: 'Brainglow Plus', group: 'Settings', wf: 'ST-15', light: true,
     spec: { purpose: `Offer optional advanced insights and customisation (FR-25). The free trial (${BG.plus.days()}) is on the yearly plan only; monthly is charged straight away. Plus never sells minutes or unlocks, never raises limits and never gets around blocking; the whole core loop stays free. Meets App Store rule 3.1.2: plan names, lengths and prices, what happens when the trial ends, auto-renewal terms, Restore purchases, and Terms of Use and Privacy Policy links on the screen.`,
-      layout: `Full-screen modal. The Home sky for the time of day fills the top half with a glass close button, the brain (140 pt), a "Brainglow Plus" glass chip, headline and one line. A daylight body with 28 pt top corners rises over the sky and scrolls: What Plus adds (5 rows), Always free card, Choose a plan (two plan cards, 12 pt apart: Yearly pre-selected with a "Best value" tag and "Free for ${BG.plus.days()}, then ${BG.PLUS.yearly} a year"; Monthly "${BG.PLUS.monthly} a month"), Restore purchases, and the renewal terms with Terms of Use and Privacy Policy links. The trial line and the primary button are pinned at the bottom (34 pt above the home indicator).`,
+      layout: `Full-screen modal. The Home sky for the time of day fills the top half with a glass close button, the brain (140 pt), a "Brainglow Plus" glass chip, headline and one line. A daylight body with 28 pt top corners rises over the sky and scrolls: What Plus adds (6 rows), Always free card, Choose a plan (two plan cards, 12 pt apart: Yearly pre-selected with a "Best value" tag and "Free for ${BG.plus.days()}, then ${BG.PLUS.yearly} a year"; Monthly "${BG.PLUS.monthly} a month"), Restore purchases, and the renewal terms with Terms of Use and Privacy Policy links. The trial line and the primary button are pinned at the bottom (34 pt above the home indicator).`,
       components: ['Glass icon button (close)', 'Scene (Home sky, time of day) with ambient light', 'Brainglow mind', 'Glass chip', 'List row', 'Card (flat)', 'Plan card (single choice)', 'Tag', 'Primary button', 'Text button', 'Bottom sheet (store, legal)', 'Banner', 'Toast'],
       states: [`Default: Yearly ${BG.PLUS.yearly} selected, "Free for ${BG.plus.days()}" (≈ ${BG.PLUS.yearlyPerMonth} a month); button "Start ${BG.PLUS.trialDays}-day free trial"`, `Monthly ${BG.PLUS.monthly} selected: no trial; button "Subscribe for ${BG.PLUS.monthly} a month"; terms say it is charged today`, 'Store purchase sheet (ST-16, simulated, Confirm with Face ID)', 'Turning on Plus…: confirmed → ST-18', 'Pending purchase or Ask to Buy: "Plus turns on when the store confirms"', "Purchase failed: \"The purchase didn't go through. You weren't charged.\"", 'Not eligible for the trial (used before): Yearly shows its price with no trial line', 'Already in a trial: banner and Manage in App Store'],
-      interactions: ['Opens as a modal (380 ms ease-out); the daylight body scrolls up over the sky, which fades under a dark strip at the top.', 'Plan cards: the radio fills (200 ms) and the 2.5 pt ring moves; the trial line, button and terms update in place.', 'The button opens the App Store sheet (380 ms spring). Confirm pulses for 600 ms, shows a check, then cross-fades to ST-18. No timers, countdowns, fake discounts or "last chance" copy, ever.', 'Terms of Use and Privacy Policy open short summaries with a link to the full pages.'],
+      interactions: ['Opens as a modal (380 ms ease-out); the daylight body scrolls up over the sky, which fades under a dark strip at the top.', 'Plan cards: the radio fills (200 ms) and the 2.5 pt ring moves; the trial line, button and terms update in place.', 'Each "What Plus adds" row opens its screen (PL-01 to PL-05; from version 1.1, also GR-01 for the weekly reel) as a preview with example numbers; back, or its "Try Plus free" button, returns here with the chosen plan kept.', 'The button opens the App Store sheet (380 ms spring). Confirm pulses for 600 ms, shows a check, then cross-fades to ST-18. No timers, countdowns, fake discounts or "last chance" copy, ever.', 'Terms of Use and Privacy Policy open short summaries with a link to the full pages.'],
       a11y: 'Plans are a radio group; each reads price, period and whether it has a trial. The trial line sits directly above the button so it is read before it. Close is the first focus target; the dark strip keeps the status bar legible.',
       responsive: 'Benefit and plan rows grow with text; at accessibility sizes the brain hides and the trial line wraps above the button, which stays pinned. On small phones the sky shortens to 300 pt.' },
     render: (s) => {
@@ -432,11 +483,12 @@
           ${trial ? ui.banner('ok', s.plan === 'trial' ? `<b>Your Plus trial is on.</b> It ends on ${BG.plus.end()}.` : '<b>Plus is on.</b> Thank you.', 'check') : ''}
           <div class="section-label">What Plus adds</div>
           <div class="list">
-            ${ui.row({ lead: lead('chart'), leadBg: LEADBG, title: 'Offline baseline', sub: 'Your offline time day by day, against your first week' })}
-            ${ui.row({ lead: lead('clock'), leadBg: LEADBG, title: 'Monthly trends', sub: 'How your offline time grows month to month' })}
-            ${ui.row({ lead: lead('export'), leadBg: LEADBG, title: 'Insight reports', sub: 'A monthly PDF of your offline progress. Your raw data export stays free' })}
-            ${ui.row({ lead: lead('sparkle'), leadBg: LEADBG, title: 'Brain styles', sub: 'New looks, same bulbs and rules' })}
-            ${ui.row({ lead: lead('moon'), leadBg: LEADBG, title: 'Timer scenes', sub: 'More calm scenes behind your activity timer' })}
+            ${[['PL-01', 'chart', 'Offline baseline', 'Your offline time day by day, against your first week'],
+              ['PL-02', 'clock', 'Monthly trends', 'How your offline time grows month to month'],
+              ['PL-03', 'export', 'Insight reports', 'A monthly PDF of your offline progress. Your raw data export stays free'],
+              ['PL-05', 'sparkle', 'Widget styles', 'More looks for your Home Screen and Lock Screen widgets'],
+              ['PL-04', 'moon', 'Timer scenes', 'More calm scenes behind your activity timer'],
+              ['GR-01', 'play', 'Weekly reel', 'A short video of every perfect week, to keep and share']].filter(r => r[0] !== 'GR-01' || BG.REEL).map(([id, i, t, sub]) => ui.row({ lead: lead(i), leadBg: LEADBG, title: t, sub, act: 'plusOpen', data: { 'data-id': id, 'data-from': 'plus' } })).join('')}
           </div>
           <div class="card flat stack g3">
             <div class="row between"><b style="font-weight:600">Always free</b><span class="tag">The whole core loop</span></div>
@@ -449,7 +501,7 @@
             ${planCard(s, 'month', 'Monthly', P.monthly, 'a month', BG.plus.hasTrial(false) ? `Free for ${BG.plus.days()}, then ${P.monthly} a month` : `${P.monthly} a month, billed monthly`, '')}
           </div>
           <button class="btn btn-ghost" style="align-self:center" data-act="plusRestore">Restore purchases</button>
-          <div class="t-cap center" style="font-size:12px;line-height:17px">${tr ? 'Payment is charged to your Apple Account when the free trial ends.' : 'Payment is charged to your Apple Account when you confirm.'} Plus renews automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in Settings › Apple Account › Subscriptions. Prices include taxes. <button class="link" style="text-decoration:underline;font-weight:600" data-sheet="legalDoc" data-p="terms">Terms of Use</button> · <button class="link" style="text-decoration:underline;font-weight:600" data-sheet="legalDoc" data-p="privacy">Privacy Policy</button></div>
+          <div class="t-cap center" style="font-size:13px;line-height:19px">${tr ? 'Payment is charged to your Apple Account when the free trial ends.' : 'Payment is charged to your Apple Account when you confirm.'} Plus renews automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in Settings › Apple Account › Subscriptions.<div class="row" style="justify-content:center;gap:8px"><button class="link" style="text-decoration:underline;font-weight:600;min-height:44px;padding:0 8px" data-sheet="legalDoc" data-p="terms">Terms of Use</button><button class="link" style="text-decoration:underline;font-weight:600;min-height:44px;padding:0 8px" data-sheet="legalDoc" data-p="privacy">Privacy Policy</button></div></div>
         </div>
       </div>
       <div class="cta" style="padding-top:28px;background:linear-gradient(transparent,var(--bg) 24px)">
@@ -463,7 +515,7 @@
     spec: { purpose: "Confirm the trial started, show what's unlocked and exactly when it ends, and make the reminder promise.",
       layout: `Home sky for the time of day. Glass close top right. Brain (140 pt) with a soft ring burst, a glass "Plus trial · ${BG.plus.days()}" chip, headline, one honest line, then one glass card: what's unlocked, a hairline, the end date, the price after and the reminder. Light primary and a text button pinned at the bottom over a sky-coloured fade.`,
       components: ['Scene (Home sky, time of day) with ambient light', 'Glass icon button', 'Brainglow mind', 'Glass chip', 'Glass card', 'Check list', 'Light button', 'Text button'],
-      states: [`Yearly trial: "Then ${BG.PLUS.yearly} a year unless you cancel"`, `Monthly (no trial): "Plus is on", charged ${BG.PLUS.monthly} today, renews monthly`, 'From onboarding (ON-16): the primary button reads "Go to Home"', 'Notifications off: Turn on reminder asks once; if still off we email the reminder instead', 'Reduced motion: no ring burst, brain still'],
+      states: [`Yearly trial: "Then ${BG.PLUS.yearly} a year unless you cancel"`, `Monthly (no trial): "Plus is on", charged ${BG.PLUS.monthly} today, renews monthly`, 'From onboarding (ON-16): the primary button reads "Go to Home"', 'Notifications off: Turn on reminder asks once; if still off, the reminder shows inside Brainglow on that day (there is no email)', 'Reduced motion: no ring burst, brain still'],
       interactions: ['Three white rings expand from the brain (1.6 s each, 240 ms apart, ease-out) and fade; the bulbs do not change, because Plus never adds glow.', 'See your insights opens Insights with the Plus rows open. Choose a brain style pushes Your brain and motion. Close returns to where Plus was opened (Home after onboarding).'],
       a11y: 'Headline is the first focus after close. Dates and price are plain text, not inside an image. Rings are decorative and skipped with reduced motion.',
       responsive: 'Rows and dates stack at large text; the brain drops to 140 pt on small phones and the cards scroll under the pinned button.' },
@@ -481,7 +533,7 @@
         </div>
         <div class="glasscard stack g3">
           <span class="t-micro">Unlocked</span>
-          ${['Offline baseline', 'Monthly trends and reports', 'Brain styles and timer scenes'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
+          ${['Offline baseline', 'Monthly trends and reports', 'Timer scenes and widget styles'].map(t => `<div class="check-li">${ic('check', 'sm')}<span>${t}</span></div>`).join('')}
           <div style="height:1px;background:rgba(255,255,255,.22);margin:2px 0"></div>
           ${isTrial ? `<div class="row between t-body"><span>Trial ends</span><b>${BG.plus.end()}</b></div>
           <div class="row between t-body"><span>Then</span><b>${BG.PLUS.yearly} a year</b></div>
@@ -525,105 +577,6 @@
       interactions: [`Opens automatically once on ${BG.plus.remind(false)} at the first app open, never during an activity, an unlock or an override; the banner Details link opens it any time (380 ms spring).`, 'Both buttons carry equal visual weight; no countdown or loss copy. Keep Plus closes with a toast; Manage opens the store\'s subscription page.'],
       a11y: 'Sheet is a modal dialog; focus starts on the headline. Price and date are text in the sentence and the list, not only in the list.',
       responsive: 'Grows to full height at large text; buttons always stack. The banner wraps to two lines.' } });
-
-  /* =====================================================================
-     ACCOUNT
-     ===================================================================== */
-  const authState = () => (BG.state.auth = BG.state.auth || { email: '', err: '', sent: false });
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const EMAIL_HELP = "We'll send a 6-digit code. No password needed.";
-  /* the standard four-colour Google "G" used on Sign in with Google buttons */
-  const gGlyph = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="flex:none"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-  /* Apple first on iPhone (App Store rule when other social sign-ins are offered); Google first on Android */
-  const providerBtns = () => {
-    const apple = `<button class="btn" style="background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)" data-act="auProvider" data-p="apple">${appleGlyph}<span>Continue with Apple</span></button>`;
-    const google = `<button class="btn btn-secondary" data-act="auProvider" data-p="google">${gGlyph}<span>Continue with Google</span></button>`;
-    return `<div class="stack g2">${BG.isAndroid && BG.isAndroid() ? google + apple : apple + google}`;
-  };
-  const appleGlyph = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>';
-  BG.actions.auProvider = (el, d) => {
-    const name = d.p === 'google' ? 'Google' : 'Apple';
-    el.parentNode.querySelectorAll('button').forEach(b => { b.disabled = true; });
-    el.innerHTML = `<span class="spin"></span><span>Waiting for ${name}…</span>`;
-    setTimeout(() => {
-      BG.state.account = name; BG.closeSheet(true);
-      if (fromWelcomeNow()) { welcomeBack(); return; }
-      const cur = BG.current();
-      if (cur && cur.id === 'AU-02') { BG.back(); if (BG.current() === cur) BG.refresh(); } else BG.refresh();
-      BG.toast('Signed in. Your glow is backed up.');
-    }, BG.state.reduceMotion ? 300 : 1000);
-  };
-  BG.actions.auEmail = (el, v) => {
-    const a = authState(); a.email = v;
-    if (a.err && EMAIL_RE.test(v.trim())) { a.err = ''; const f = el.closest('.field'); if (f) { f.classList.remove('bad'); el.removeAttribute('aria-invalid'); const h = f.querySelector('.help'); if (h) { h.textContent = EMAIL_HELP; h.removeAttribute('role'); } } }
-  };
-  BG.actions.auEmailGo = (el) => {
-    const a = authState(); const v = a.email.trim();
-    if (!EMAIL_RE.test(v)) { a.err = v ? "That doesn't look like an email address. Check for a typo." : 'Enter your email address to continue.'; BG.refresh(); return; }
-    el.disabled = true; el.innerHTML = '<span class="spin"></span><span>Sending code…</span>';
-    setTimeout(() => { a.sent = true; a.err = ''; BG.refresh(); }, BG.state.reduceMotion ? 300 : 800);
-  };
-  BG.actions.auReset = () => { authState().sent = false; BG.refresh(); };
-  /* logging in from Welcome: a returning person lands on Home with their glow */
-  const fromWelcomeNow = () => { const c = BG.current(); return !!(c && c.id === 'AU-02' && c.params && c.params.from === 'welcome'); };
-  const welcomeBack = () => { const s = BG.state; s.firstRun = false; BG.go('HM-01', 'fade'); BG.toast(`Welcome back${s.account ? ', signed in with ' + s.account : ''}`); };
-  BG.actions.auCodeOk = () => { const s = BG.state; s.account = 'email'; if (fromWelcomeNow()) { welcomeBack(); return; } const cur = BG.current(); if (cur && cur.id === 'AU-02') BG.back(); BG.toast('Signed in. Your glow is backed up.'); };
-
-  BG.sheet('keepGlow', (s) => `<div class="stack g4">
-      <div class="row g3">${brainTile(s.balance, 64)}<div class="stack g1"><div class="t-head">Keep your glow safe</div><span class="t-cap">${s.balance} min lit · ${ui.bulbsLit(s.balance)} of 45 bulbs</span></div></div>
-      <div class="t-body">Create a free account to keep your glow, activities and history if you change or lose your phone.</div>
-      ${providerBtns()}
-      <button class="btn btn-secondary" data-close-sheet data-go="AU-02" data-mode="modal"><span>Continue with email</span></button></div>
-      <div class="t-cap center">Optional. Brainglow works fully without one. App choices stay on this phone.</div>
-      <button class="btn btn-ghost" style="align-self:center" data-close-sheet>Not now</button>
-    </div>`);
-  S({ id: 'AU-01', name: 'Keep your glow safe', group: 'Account', wf: 'AU-01', kind: 'sheet', under: 'HM-01', sheet: 'keepGlow', render: (s) => BG.sheets.keepGlow(s),
-    spec: { purpose: 'Offer a free account when it is useful, after the first credit, with the reason. Optional and easy to dismiss (FR-01, U11).',
-      layout: 'Bottom sheet over Home: brain tile (64 pt) beside the headline and current glow, one sentence of reason, three 54 pt provider buttons 8 pt apart, the small print, Not now. 20 pt gutters, 36 pt bottom padding.',
-      components: ['Bottom sheet', 'Brainglow mind (tile)', 'Provider buttons (Apple, Google, email)', 'Text button', 'Banner (offline)', 'Toast'],
-      states: ['Default', 'Waiting for Apple or Google: spinner on the tapped button, others disabled', "Offline: banner \"You're offline. You can create an account when you're back online.\" Buttons disabled, Not now still works", 'Signed in: toast "Signed in. Your glow is backed up."'],
-      interactions: ['Shown once after the first credit and at most once more, 7 days later; never during a timer, unlock or override. Sheet springs up (380 ms).', 'Swipe down, tap outside or Not now dismisses; dismissing changes nothing and is not counted against anyone. Email opens Sign in as a modal.'],
-      a11y: 'Sheet is a modal dialog with focus on the first provider. Brain tile is decorative; the glow is stated in text. Buttons say exactly which provider they use.',
-      responsive: 'Grows to full height at large text; the brain tile hides first and buttons stay visible without scrolling.' } });
-
-  S({ id: 'AU-02', name: 'Sign in', group: 'Account', wf: 'AU-02',
-    spec: { purpose: 'One screen to sign in or create an account with Apple, Google or email, so nobody has to choose between log in and sign up first.',
-      layout: 'Daylight full-screen modal. Close top left. Brain tile (72 pt), context line, headline and one line; Apple and Google buttons; an "or" divider; email field (52 pt) with help text; primary Continue with email; privacy note. 20 pt gutters, 20 pt between blocks.',
-      components: ['Top bar (close)', 'Brainglow mind (tile)', 'Provider buttons', 'Divider', 'Text field with help and error', 'Primary button', 'Code boxes', 'Text button'],
-      states: ['Default', 'Email invalid: red ring, error text "That doesn\'t look like an email address. Check for a typo."', 'Email empty: "Enter your email address to continue."', 'Sending code…: spinner on the button', 'Code sent: six code boxes, "Use a different email"', 'Waiting for Apple…: spinner, others disabled; after 10 s Cancel', 'Offline: banner "Signing in needs a connection. Everything else still works."'],
-      interactions: ['Field ring turns Spruce on focus (200 ms). The error clears as soon as the address becomes valid, without waiting for another tap.', 'Return on the keyboard submits. Sign-in closes the modal (260 ms) and a toast confirms.', 'Signing in never touches the data on this phone until the next step confirms.'],
-      a11y: 'Field has a visible label; help and error are linked with aria-describedby and the error is announced (role alert, aria-invalid). Focus returns to the field after an error.',
-      responsive: 'Buttons stack full width; at large text the brain tile hides first. The primary button rides above the keyboard.' },
-    render: (s, p) => {
-      const a = s.auth || { email: '', err: '', sent: false };
-      const body = a.sent ? `<div class="card stack g3">
-          <div class="row g3">${chipIcon('check')}<b class="t-head">Check your email</b></div>
-          <div class="t-body">Enter the 6-digit code we sent to <b>${ui.esc(a.email.trim())}</b>.</div>
-          <button class="otp" data-act="auCodeOk" aria-label="Enter the 6-digit code" style="display:flex">${'<i></i>'.repeat(6)}</button>
-          <div class="t-cap">Prototype: tap the boxes to use the code.</div>
-          <div class="t-cap">Codes expire after 10 minutes.</div><button class="txtbtn" style="align-self:flex-start;min-height:32px;padding:0" data-act="auReset">Use a different email</button>
-        </div>` : `${providerBtns()}</div>
-        <div class="row g3 t-cap" aria-hidden="true"><span class="grow" style="height:1px;background:var(--line)"></span>or<span class="grow" style="height:1px;background:var(--line)"></span></div>
-        <div class="field ${a.err ? 'bad' : ''}">
-          <label for="auEmailInput">Email</label>
-          <div class="box"><input id="auEmailInput" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="${ui.esc(a.email)}" data-input="auEmail" aria-describedby="auEmailHelp" ${a.err ? 'aria-invalid="true"' : ''}></div>
-          <div class="help" id="auEmailHelp" ${a.err ? 'role="alert"' : ''}>${a.err || EMAIL_HELP}</div>
-        </div>
-        ${ui.btn('Continue with email', { act: 'auEmailGo', id: 'auEmailGo' })}`;
-      const fromWelcome = !!(p && p.from === 'welcome');
-      return `${ui.topbar({ left: 'close' })}
-      <div class="scroll" style="padding-top:104px"><div class="stack g5">
-        ${brainTile(fromWelcome ? 50 : s.balance, 72)}
-        <div class="stack g2"><span class="t-micro">${fromWelcome ? 'Welcome back' : 'Keep your glow safe'}</span><div class="t-title">${fromWelcome ? 'Log in to Brainglow' : 'Sign in or create an account'}</div><div class="t-cap">${fromWelcome ? 'Use the option you signed up with. Your glow, activities and streak come with you.' : "Use the same option either way. New here? We'll create your account."}</div></div>
-        ${body}
-        <div class="row g2 t-cap" style="justify-content:center">${ic('shield', 'sm')}<span>No ads. We never sell your data.</span></div>
-      </div></div>`;
-    },
-    mount: (el) => {
-      const inp = el.querySelector('#auEmailInput'); if (!inp) return;
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = el.querySelector('#auEmailGo'); if (b) BG.actions.auEmailGo(b); } });
-      const a = BG.state.auth; if (a && a.err) { inp.focus({ preventScroll: true }); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (e) { /* email inputs may not support selection */ } }
-    } });
 
   /* =====================================================================
      SYSTEM SURFACES
